@@ -11,10 +11,13 @@ const urunler = JSON.parse(fs.readFileSync(path.join(__dirname, "data/urunler.js
 const SAYFALAR = [
   { id: "ana-sayfa", dosya: "index.html", yol: "/" },
   { id: "urunler", dosya: "urunler/index.html", yol: "/urunler/" },
-  ...urunler.map((u) => ({ id: u.slug, dosya: `urunler/${u.slug}/index.html`, yol: `/urunler/${u.slug}/` })),
+  ...urunler.filter((u) => u.yayinda !== false).map((u) => ({ id: u.slug, dosya: `urunler/${u.slug}/index.html`, yol: `/urunler/${u.slug}/` })),
+  { id: "bayilik", dosya: "bayilik/index.html", yol: "/bayilik/" },
   { id: "hakkimizda", dosya: "hakkimizda/index.html", yol: "/hakkimizda/" },
   { id: "iletisim", dosya: "iletisim/index.html", yol: "/iletisim/" },
+  { id: "kvkk", dosya: "kvkk/index.html", yol: "/kvkk/" },
 ];
+const URUN_ID = new Set(urunler.filter((u) => u.yayinda !== false).map((u) => u.slug));
 const basliklar = {};
 
 // İç bağlantıları hash'e çevir
@@ -34,8 +37,9 @@ function bagla(html) {
   });
 }
 
-const svgData = (dosya) => "data:image/svg+xml;base64," + fs.readFileSync(path.join(D, "assets", dosya)).toString("base64");
-const gorselGom = (html) => html.replace(/src="\/assets\/(img\/[^"]+\.svg)"/g, (m, f) => `src="${svgData(f)}"`).replace(/href="\/assets\/(img\/favicon\.svg)"/g, (m, f) => `href="${svgData(f)}"`);
+const TIP = { svg: "image/svg+xml", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp" };
+const veriUrl = (dosya) => `data:${TIP[dosya.split(".").pop().toLowerCase()]};base64,` + fs.readFileSync(path.join(D, "assets", dosya)).toString("base64");
+const gorselGom = (html) => html.replace(/(src|href)="\/assets\/(img\/[^"]+\.(?:svg|png|jpe?g|webp))"/g, (m, a, f) => `${a}="${veriUrl(f)}"`);
 
 const ilk = oku("index.html");
 const bolumler = SAYFALAR.map((s) => {
@@ -65,7 +69,7 @@ function goster() {
   if (!SAYFA_ID.includes(hedef)) hedef = "ana-sayfa";
   document.querySelectorAll(".sayfa").forEach((s) => { s.hidden = s.dataset.sayfa !== hedef; });
   document.title = BASLIK[hedef];
-  const aktif = hedef === "ana-sayfa" ? "ana-sayfa" : (SAYFA_ID.indexOf(hedef) > 1 && SAYFA_ID.indexOf(hedef) < SAYFA_ID.length - 2 ? "urunler" : hedef);
+  const aktif = ${JSON.stringify([...URUN_ID])}.includes(hedef) ? "urunler" : hedef;
   document.querySelectorAll("#ana-menu a").forEach((a) => { if (a.getAttribute("href") === "#" + aktif) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   const menu = document.getElementById("ana-menu"), d = document.querySelector(".menu-dugme");
   if (menu) menu.classList.remove("acik"); if (d) d.setAttribute("aria-expanded", "false");
@@ -76,7 +80,7 @@ addEventListener("hashchange", goster);
 goster();
 }</script>`);
 cikti = gorselGom(bagla(cikti));
-cikti = cikti.replace("</title>", `</title>\n<meta name="claude:search" content="Erpas Plastik tarımsal sulama borusu tanıtım sitesi. Mandallı yağmurlama borusu ve kangal boru ürünlerini, ölçü tablosunu ve iletişim bilgilerini gösterir; ziyaretçi teklif formunu doldurup WhatsApp mesajı hazırlar. Yeşil tonlu, mobil uyumlu firma ve ürün kataloğu sitesi.">`);
+cikti = cikti.replace("</title>", `</title>\n<meta name="claude:search" content="Erpas Plastik tarımsal sulama borusu tanıtım sitesi. Mandallı yağmurlama borusu ve kangal boru ürünlerini, çap kartlarını, bayilik başvurusunu ve iletişim bilgilerini gösterir; ziyaretçi teklif formunu doldurup WhatsApp mesajı hazırlar. Lacivert ve turuncu tonlu, mobil uyumlu firma ve ürün kataloğu sitesi.">`);
 fs.mkdirSync(path.join(__dirname, "dist-tek"), { recursive: true });
 fs.writeFileSync(path.join(__dirname, "dist-tek/index.html"), cikti);
 console.log("dist-tek/index.html", (cikti.length / 1024).toFixed(1), "KB");
