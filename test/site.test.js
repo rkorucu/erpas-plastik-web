@@ -1,0 +1,538 @@
+#!/usr/bin/env node
+// Site testi (Playwright). Önce build: `BASE_PATH=/erpas-plastik-web node build.js` ya da `node build.js`
+// Çalıştırma: BASE_PATH=/erpas-plastik-web node test/site.test.js   (BASE_PATH build ile aynı olmalı)
+// Ortam: PORT (varsayılan 8091), CHROME (varsayılan /usr/bin/google-chrome varsa), EKRAN_DIZIN (mobil ekran görüntüleri)
+"use strict";
+const fs = require("fs"), path = require("path");
+const { bul, sunucu, sayac, sayfaListesi, rgb, hex, kontrast, DIST, KOK } = require("./ortak");
+const { chromium } = bul("playwright");
+
+const BASE = (process.env.BASE_PATH || "").replace(/\/$/, "");
+const PORT = Number(process.env.PORT || 8091);
+const KOKURL = `http://127.0.0.1:${PORT}`;
+const U = (p) => KOKURL + BASE + p;
+const EKRAN = process.env.EKRAN_DIZIN || "";
+const firma = JSON.parse(fs.readFileSync(path.join(KOK, "data/firma.json"), "utf8"));
+const urunler = JSON.parse(fs.readFileSync(path.join(KOK, "data/urunler.json"), "utf8")).filter((u) => u.yayinda !== false);
+const KEY = firma.form.web3formsKey;
+const WA = firma.whatsapp.numara;
+const CAPLAR = ["75", "90", "110", "125"];
+const urunCap = (c) => urunler.find((u) => u.aile === "mandalli" && String(u.cap) === c);
+const kangal = urunler.find((u) => u.aile === "kangal");
+
+// Yönlendirme (meta refresh) sayfaları hariç gerçek sayfalar
+const gercekSayfalar = () => sayfaListesi().filter((s) => !/http-equiv="refresh"/.test(fs.readFileSync(path.join(DIST, s, "index.html"), "utf8")));
+const { ok, ozet } = sayac(BASE ? "BASE" : "kök");
+const VP = { mobil: { width: 390, height: 844 }, masaustu: { width: 1366, height: 900 } };
+
+async function baglam(b, ad, w3) {
+  const ctx = await b.newContext({ viewport: VP[ad], isMobile: ad === "mobil", hasTouch: ad === "mobil", locale: "tr-TR" });
+  // Dış ağ kapalı: web3forms test işleyicisine, diğer her şey boş yanıta (konsolda sahte hata olmasın)
+  await ctx.route((url) => !url.href.startsWith(KOKURL), async (route) => {
+    const u = route.request().url();
+    if (u.startsWith("https://api.web3forms.com/") && w3) return w3(route);
+    if (u.startsWith("https://api.web3forms.com/")) return route.abort();
+    return route.fulfill({ status: 200, contentType: /\.js(\?|$)/.test(u) ? "text/javascript" : "text/html", body: "" });
+  });
+  return ctx;
+}
+
+function konsolIzle(p) {
+  const hatalar = [];
+  p.on("console", (m) => { if (m.type() === "error") hatalar.push(m.text()); });
+  p.on("pageerror", (e) => hatalar.push(e.message));
+  return hatalar;
+}
+
+// ---------- 1. Her sayfa ----------
+async function sayfaKontrolleri(b) {
+  const sayfalar = sayfaListesi();
+  ok(sayfalar.length >= 10, `dist içinde ${sayfalar.length} sayfa bulundu`, sayfalar.join(" "));
+  const kaynaklar = new Map(); // mutlak URL -> ilk görüldüğü sayfa
+  for (const ad of ["mobil", "masaustu"]) {
+    const ctx = await baglam(b, ad);
+    for (const s of sayfalar) {
+      const p = await ctx.newPage();
+      const konsol = konsolIzle(p);
+      const html = await (await fetch(U(s))).text();
+      const r = await p.goto(U(s), { waitUntil: "load" });
+      if (/http-equiv="refresh"/.test(html)) { // eski adres yönlendirmesi
+        await p.waitForURL((u) => !u.href.endsWith(s), { timeout: 3000 }).catch(() => {});
+        await p.waitForLoadState("load");
+        ok(p.url() !== U(s) && (await p.evaluate(() => document.querySelectorAll("h1").length)) === 1, `[${ad}] ${s} yönlendirme sayfası çalışan bir sayfaya gidiyor`, p.url());
+        await p.close(); continue;
+      }
+      ok(r.status() === 200, `[${ad}] ${s} HTTP 200`, String(r.status()));
+      await p.waitForTimeout(150);
+      ok(konsol.length === 0, `[${ad}] ${s} konsol hatası yok`, konsol.join(" | "));
+      const tasma = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      ok(tasma <= 0, `[${ad}] ${s} yatay taşma yok`, `${tasma}px`);
+      const tasanlar = tasma > 0 ? await p.evaluate(() => [...document.querySelectorAll("body *")].filter((e) => e.getBoundingClientRect().right > innerWidth + 1).slice(0, 5).map((e) => e.tagName + "." + e.className).join(", ")) : "";
+      if (tasma > 0) console.log("   taşan öğeler:", tasanlar);
+      const gorsel = await p.evaluate(async () => {
+        const imgs = [...document.images];
+        imgs.forEach((i) => { i.loading = "eager"; });
+        await Promise.all(imgs.map((i) => (i.complete ? 0 : new Promise((r) => { i.onload = i.onerror = r; setTimeout(r, 4000); }))));
+        return { kirik: imgs.filter((i) => !i.naturalWidth).map((i) => i.getAttribute("src")), altsiz: imgs.filter((i) => !i.hasAttribute("alt")).map((i) => i.getAttribute("src")), sayi: imgs.length };
+      });
+      ok(gorsel.kirik.length === 0, `[${ad}] ${s} ${gorsel.sayi} görselin hepsi yüklendi`, gorsel.kirik.join(", "));
+      ok(gorsel.altsiz.length === 0, `[${ad}] ${s} tüm görsellerde alt özniteliği var`, gorsel.altsiz.join(", "));
+      const h1 = await p.locator("h1").count();
+      ok(h1 === 1, `[${ad}] ${s} tek H1`, String(h1));
+      if (ad === "masaustu") {
+        const refs = await p.evaluate(() => [
+          ...[...document.querySelectorAll("a[href]")].map((a) => a.getAttribute("href")),
+          ...[...document.querySelectorAll("img[src],script[src]")].map((e) => e.getAttribute("src")),
+          ...[...document.querySelectorAll("link[href]")].filter((l) => l.rel !== "canonical").map((l) => l.getAttribute("href")),
+        ]);
+        for (const h of refs) {
+          const abs = new URL(h, p.url());
+          if (abs.origin !== KOKURL) continue;
+          if (!kaynaklar.has(abs.href)) kaynaklar.set(abs.href, { sayfa: s, ham: h });
+        }
+      }
+      await p.close();
+    }
+    await ctx.close();
+  }
+  // İç bağlantılar ve çapalar
+  const htmlOnbellek = new Map();
+  let kirikLink = [], kirikCapa = [], tabanDisi = [];
+  for (const [abs, { sayfa, ham }] of kaynaklar) {
+    const u = new URL(abs);
+    if (BASE && !u.pathname.startsWith(BASE + "/") && u.pathname !== BASE) tabanDisi.push(`${sayfa}: ${ham}`);
+    const yol = u.origin + u.pathname;
+    if (!htmlOnbellek.has(yol)) {
+      const r = await fetch(yol);
+      htmlOnbellek.set(yol, { durum: r.status, html: await r.text() });
+    }
+    const { durum, html } = htmlOnbellek.get(yol);
+    if (durum !== 200) kirikLink.push(`${sayfa}: ${ham} (${durum})`);
+    if (u.hash && u.hash.length > 1 && !html.includes(`id="${decodeURIComponent(u.hash.slice(1))}"`)) kirikCapa.push(`${sayfa}: ${ham}`);
+  }
+  ok(tabanDisi.length === 0, `tüm iç bağlantılar ${BASE || "/"} altında (${kaynaklar.size} benzersiz iç adres)`, tabanDisi.slice(0, 8).join(" ; "));
+  ok(kirikLink.length === 0, `tüm iç bağlantı/kaynaklar 200 döndü`, kirikLink.slice(0, 8).join(" ; "));
+  ok(kirikCapa.length === 0, `tüm #çapalar hedef sayfada var`, kirikCapa.slice(0, 8).join(" ; "));
+  // 404
+  const r404 = await fetch(U("/boyle-bir-sayfa-yok/"));
+  const h404 = await r404.text();
+  ok(r404.status === 404 && /<h1/.test(h404) && (!BASE || h404.includes(`href="${BASE}/"`)), "olmayan adres 404 sayfası (taban yolu doğru)");
+  // sitemap
+  const sm = fs.readFileSync(path.join(DIST, "sitemap.xml"), "utf8");
+  const loclar = [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname.replace(/^\/erpas-plastik-web/, ""));
+  const eksik = loclar.filter((l) => !fs.existsSync(path.join(DIST, l, "index.html")));
+  ok(loclar.length > 0 && eksik.length === 0, `sitemap.xml ${loclar.length} adresin hepsi var`, eksik.join(", "));
+}
+
+// ---------- 2. Haritalar'dan gelen müşteri akışı ----------
+async function musteriAkisi(b) {
+  for (const cap of CAPLAR) {
+    for (const yolu of ["kart-teklif", "kart-baslik"]) {
+      const ctx = await baglam(b, "mobil");
+      const p = await ctx.newPage();
+      await p.goto(U("/"), { referer: "https://www.google.com/maps/" });
+      let dokunma = 0;
+      const kart = p.locator(".izgara-kart .kart").filter({ has: p.locator(".cap-rozet", { hasText: new RegExp(`^${cap} mm$`) }) });
+      const varMi = (await kart.count()) === 1;
+      if (!ok(varMi, `[mobil] ana sayfada ${cap} mm kartı var`)) { await ctx.close(); continue; }
+      const hedef = yolu === "kart-teklif" ? kart.locator("a.dugme-ana") : kart.locator("h3 a");
+      await hedef.scrollIntoViewIfNeeded();
+      await Promise.all([p.waitForLoadState("load"), hedef.tap()]); dokunma++;
+      await p.waitForURL(/\/urunler\//);
+      const h1 = await p.locator("h1").textContent();
+      const urun = await p.locator("form[data-form=teklif] [data-urun-sec]").inputValue();
+      const secCap = await p.locator('form[data-form=teklif] select[data-cap="mandalli"]').inputValue();
+      ok(dokunma <= 2 && h1.includes(`${cap} mm`) && urun === "Mandallı boru" && secCap === cap,
+        `[mobil] ${yolu === "kart-teklif" ? "kartta 'Bu çap için teklif al'" : "kart başlığı"} ile ${dokunma} dokunuşta ${cap} mm sayfası, formda ürün=Mandallı boru çap=${cap}`, `h1="${h1}" ürün=${urun} çap=${secCap}`);
+      if (yolu === "kart-teklif") {
+        await p.waitForTimeout(400);
+        const ust = await p.evaluate(() => document.getElementById("teklif").getBoundingClientRect().top);
+        ok(ust >= -5 && ust < 844, `[mobil] ${cap} mm: sayfa teklif formuna kaydırılmış açılıyor`, `top=${ust}`);
+      }
+      await ctx.close();
+    }
+  }
+  // Genel form ön seçimi + kangal
+  const ctx = await baglam(b, "mobil");
+  const p = await ctx.newPage();
+  await p.goto(U("/iletisim/?urun=mandalli&cap=110#teklif"));
+  ok((await p.locator('select[data-cap="mandalli"]').inputValue()) === "110", "/iletisim/?urun=mandalli&cap=110 -> çap 110 seçili");
+  await p.goto(U("/iletisim/?urun=kangal&cap=63#teklif"));
+  ok((await p.locator("[data-urun-sec]").inputValue()) === "Kangal boru" && (await p.locator('input[data-cap="kangal"]').inputValue()) === "63" && await p.locator('[data-cap-alan="mandalli"]').isHidden(),
+    "/iletisim/?urun=kangal&cap=63 -> kangal seçili, çap 63 yazılı, mandallı çap listesi gizli");
+  if (kangal) {
+    await p.goto(U(`/urunler/${kangal.slug}/`));
+    ok((await p.locator("[data-urun-sec]").inputValue()) === "Kangal boru" && (await p.locator('select[name="Birim"]').inputValue()) === "metre", "kangal sayfasında form kangal + metre ile açılıyor");
+  }
+  // Mobil menü
+  await p.goto(U("/"));
+  ok(!(await p.locator("#ana-menu").isVisible()), "[mobil] menü başta kapalı");
+  await p.tap(".menu-dugme");
+  ok(await p.locator("#ana-menu").isVisible() && (await p.getAttribute(".menu-dugme", "aria-expanded")) === "true", "[mobil] menü açılıyor, aria-expanded=true");
+  await p.keyboard.press("Escape");
+  ok(!(await p.locator("#ana-menu").isVisible()), "[mobil] Escape menüyü kapatıyor");
+  await ctx.close();
+}
+
+// ---------- 3. Formlar ----------
+const DOLDUR = {
+  teklif: async (f) => {
+    await f.locator('[name="Miktar"]').fill("600");
+    await f.locator('[name="Ad Soyad"]').fill("Test Çiftçi");
+    await f.locator('[name="Telefon"]').fill("0532 123 45 67");
+    await f.locator('select[name="İl"]').selectOption("Erzurum");
+    await f.locator('[name="İlçe"]').fill("Horasan");
+    await f.locator('input[name="Müşteri tipi"][value="Bayi"]').check();
+    await f.locator('input[name="Ne zaman lazım"][value="Hemen"]').check();
+    await f.locator('[name="Not"]').fill("Tarla 20 dönüm");
+    await f.locator('[name="E-posta"]').fill("test@example.com");
+    await f.locator('[name="KVKK onayı"]').check();
+  },
+  bayilik: async (f) => {
+    await f.locator('[name="Firma / ticari unvan"]').fill("Test Zirai Ltd");
+    await f.locator('[name="Yetkili Ad Soyad"]').fill("Test Yetkili");
+    await f.locator('[name="Cep telefonu"]').fill("0532 765 43 21");
+    await f.locator('select[name="İl"]').selectOption("Kars");
+    await f.locator('[name="İlçe"]').fill("Sarıkamış");
+    await f.locator('select[name="Faaliyet alanı"]').selectOption("Kooperatif");
+    await f.locator('input[name="Depo / mağaza var mı"][value="Evet"]').check();
+    await f.locator('[name="Hizmet verdiği ilçeler"]').fill("Sarıkamış, Kağızman");
+    await f.locator('[name="E-posta"]').fill("bayi@example.com");
+    await f.locator('[name="Mesaj"]').fill("Bayilik istiyoruz");
+    await f.locator('[name="KVKK onayı"]').check();
+  },
+};
+const BEKLENEN = {
+  teklif: { "Ürün": "Mandallı boru", "Çap (mm)": "110", "Miktar": "600 adet", "Ad Soyad": "Test Çiftçi", "Telefon": "0532 123 45 67", "İl": "Erzurum", "İlçe": "Horasan", "Müşteri tipi": "Bayi", "Ne zaman lazım": "Hemen", "Not": "Tarla 20 dönüm", "E-posta": "test@example.com", "KVKK onayı": "Evet" },
+  bayilik: { "Firma / ticari unvan": "Test Zirai Ltd", "Yetkili Ad Soyad": "Test Yetkili", "Cep telefonu": "0532 765 43 21", "İl": "Kars", "İlçe": "Sarıkamış", "Faaliyet alanı": "Kooperatif", "Depo / mağaza var mı": "Evet", "Hizmet verdiği ilçeler": "Sarıkamış, Kağızman", "E-posta": "bayi@example.com", "Mesaj": "Bayilik istiyoruz", "KVKK onayı": "Evet" },
+};
+const SAYFA = { teklif: () => `/urunler/${urunCap("110").slug}/`, bayilik: () => "/bayilik/" };
+const KONU = { teklif: /^Teklif talebi/, bayilik: /^Bayilik başvurusu/ };
+const BASARI = "Talebiniz bize ulaştı. Sizi telefonla arayacağız.";
+const HATA_METNI = `Talebiniz iletilemedi. Lütfen WhatsApp'tan yazın veya ${firma.telefonlar[0].goster}'ü arayın.`;
+
+async function formSenaryo(b, ad, tur, mod) {
+  const istekler = [];
+  const w3 = async (route) => {
+    const req = route.request();
+    istekler.push({ method: req.method(), body: req.postData() });
+    if (mod === "basarili") { await new Promise((r) => setTimeout(r, 600)); return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ success: true, message: "Email sent successfully!" }) }); }
+    if (mod === "500") return route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ success: false, message: "Server error" }) });
+    if (mod === "500-yalan") return route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ success: true }) });
+    if (mod === "basarisiz") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ success: false, message: "Invalid access key" }) });
+    if (mod === "html") return route.fulfill({ status: 200, contentType: "text/html", body: "<html>bakım</html>" });
+    return route.abort("failed"); // ağ hatası
+  };
+  const ctx = await baglam(b, ad, w3);
+  const p = await ctx.newPage();
+  const konsol = konsolIzle(p);
+  await p.goto(U(SAYFA[tur]()));
+  const f = p.locator(`form[data-form=${tur}]`);
+  const etiket = `[${ad}] ${tur} formu`;
+  if (mod === "bos") {
+    await f.locator('button[type="submit"]').click();
+    await p.waitForTimeout(500);
+    const hatalar = await f.locator(".hata:not([hidden])").count();
+    const durumGorunur = await f.locator(".durum").isVisible();
+    const odak = await p.evaluate(() => document.activeElement && document.activeElement.getAttribute("aria-invalid"));
+    ok(istekler.length === 0, `${etiket}: boş gönderimde istek gitmiyor`, `${istekler.length} istek`);
+    ok(hatalar >= (tur === "teklif" ? 5 : 7) && !durumGorunur && odak === "true", `${etiket}: boş gönderimde ${hatalar} alan hatası, odak ilk hatalı alanda, durum kutusu yok`);
+    const renk = await f.locator(".hata:not([hidden])").first().evaluate((e) => getComputedStyle(e).color);
+    ok(hex(rgb(renk)) === "#B42318", `${etiket}: hata metni rengi #B42318`, hex(rgb(renk)));
+    // Geçersiz telefon
+    await DOLDUR[tur](f);
+    const telAd = tur === "teklif" ? "Telefon" : "Cep telefonu";
+    await f.locator(`[name="${telAd}"]`).fill("12345");
+    await f.locator('button[type="submit"]').click();
+    await p.waitForTimeout(300);
+    ok(istekler.length === 0 && (await f.locator(`[name="${telAd}"][aria-invalid="true"]`).count()) === 1, `${etiket}: kısa telefon numarası reddediliyor, istek gitmiyor`);
+    if (ad === "mobil" && EKRAN) await f.screenshot({ path: path.join(EKRAN, `mobil-${tur}-form-hatalar.png`) });
+    await ctx.close(); return;
+  }
+  await DOLDUR[tur](f);
+  if (mod === "balkupu") await f.evaluate((form) => { form.querySelector('[name="botcheck"]').checked = true; });
+  await f.locator('button[type="submit"]').click();
+  if (mod === "basarili") {
+    await p.waitForTimeout(150);
+    const dugme = f.locator('button[type="submit"]');
+    ok((await dugme.textContent()).trim() === "Gönderiliyor…" && await dugme.isDisabled(), `${etiket}: beklerken buton "Gönderiliyor…" ve pasif`);
+  }
+  await p.waitForTimeout(mod === "basarili" ? 1200 : 900);
+  const durumMetni = ((await f.locator(".durum").isVisible()) ? await f.locator(".durum").innerText() : "").replace(/\s+/g, " ");
+  if (mod === "balkupu") {
+    ok(istekler.length === 0, `${etiket}: bal küpü (botcheck) işaretliyse istek gönderilmiyor`, `${istekler.length} istek gitti, gövdedeki botcheck=${istekler[0] && JSON.parse(istekler[0].body || "{}").botcheck}`);
+    ok(!durumMetni.includes("ulaştı"), `${etiket}: bal küpünde "ulaştı" yazmıyor`, durumMetni);
+    await ctx.close(); return;
+  }
+  ok(istekler.length === 1 && istekler[0].method === "POST", `${etiket} [${mod}]: tek POST https://api.web3forms.com/submit`, `${istekler.length} istek`);
+  if (istekler[0]) {
+    let j = {};
+    try { j = JSON.parse(istekler[0].body); } catch (e) { /* */ }
+    if (mod === "basarili" || mod === "500") {
+      ok(j.access_key === KEY, `${etiket}: JSON access_key = ${KEY}`, String(j.access_key));
+      ok(KONU[tur].test(j.subject || ""), `${etiket}: konu "${tur === "teklif" ? "Teklif talebi…" : "Bayilik başvurusu…"}"`, j.subject);
+      if (tur === "teklif") ok(/110 mm/.test(j.subject) && /Erzurum/.test(j.subject), `${etiket}: konu çap ve ili içeriyor`, j.subject);
+      const eksik = Object.entries(BEKLENEN[tur]).filter(([k, v]) => j[k] !== v).map(([k, v]) => `${k}=${JSON.stringify(j[k])} (beklenen ${v})`);
+      ok(eksik.length === 0, `${etiket}: JSON'da tüm alanlar doğru (${Object.keys(BEKLENEN[tur]).length} alan)`, eksik.join("; "));
+      ok(j.botcheck === false || j.botcheck === "" || j.botcheck === undefined, `${etiket}: botcheck boş/false`, JSON.stringify(j.botcheck));
+      ok(j.replyto === BEKLENEN[tur]["E-posta"], `${etiket}: replyto e-posta`, String(j.replyto));
+    }
+  }
+  if (mod === "basarili") {
+    ok(durumMetni.includes(BASARI), `${etiket}: success:true -> "${BASARI}"`, durumMetni);
+    const renk = await f.locator(".durum").evaluate((e) => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor]);
+    ok(hex(rgb(renk[0])) === "#1C7C45" || hex(rgb(renk[0])) === "#16212E", `${etiket}: başarı kutusu renkleri (${hex(rgb(renk[0]))} / ${hex(rgb(renk[1]))})`);
+    ok((await f.locator('[name="Ad Soyad"], [name="Yetkili Ad Soyad"]').first().inputValue()) === "", `${etiket}: başarıdan sonra form temizlendi`);
+    if (ad === "mobil" && EKRAN) await f.locator(".durum").screenshot({ path: path.join(EKRAN, `mobil-${tur}-basarili.png`) });
+  } else {
+    ok(!/ulaştı|gönderildi|iletildi\b/i.test(durumMetni), `${etiket} [${mod}]: başarı metni YOK`, durumMetni);
+    ok(durumMetni.includes(HATA_METNI), `${etiket} [${mod}]: hata metni "${HATA_METNI}"`, durumMetni);
+    const rol = await f.locator(".durum").getAttribute("role");
+    ok(rol === "alert", `${etiket} [${mod}]: durum role="alert"`, String(rol));
+    const wa = await f.locator(`.durum a[href^="https://wa.me/${WA}?text="]`).first().getAttribute("href").catch(() => null);
+    const metin = wa ? decodeURIComponent(wa.split("text=")[1]) : "";
+    const icerik = tur === "teklif" ? ["110", "600 adet", "Test Çiftçi", "Erzurum"] : ["bayilik", "Test Zirai Ltd", "Kars", "Sarıkamış"];
+    ok(!!wa && icerik.every((x) => metin.includes(x)), `${etiket} [${mod}]: wa.me/${WA} yedek bağlantısı hazır metinle`, wa ? metin.slice(0, 120) : "bağlantı yok");
+    ok((await f.locator(`.durum a[href="tel:${firma.telefonlar[0].tel}"]`).count()) === 1, `${etiket} [${mod}]: durum kutusunda Ara bağlantısı`);
+    ok((await f.locator('[name="Ad Soyad"], [name="Yetkili Ad Soyad"]').first().inputValue()) !== "", `${etiket} [${mod}]: hata sonrası girilen bilgiler kaybolmadı`);
+    if (ad === "mobil" && EKRAN && mod === "ag") await f.locator(".durum").screenshot({ path: path.join(EKRAN, `mobil-${tur}-hata-whatsapp.png`) });
+  }
+  const gercekHata = konsol.filter((m) => !/Failed to load resource|ERR_FAILED|500/.test(m));
+  ok(gercekHata.length === 0, `${etiket} [${mod}]: JS hatası yok`, gercekHata.join(" | "));
+  await ctx.close();
+}
+
+async function formlar(b) {
+  for (const tur of ["teklif", "bayilik"]) {
+    for (const mod of ["bos", "basarili", "500", "500-yalan", "basarisiz", "html", "ag", "balkupu"]) await formSenaryo(b, "mobil", tur, mod);
+    for (const mod of ["bos", "basarili", "ag"]) await formSenaryo(b, "masaustu", tur, mod);
+  }
+  // Kangal teklif: çap yazılır, birim metre
+  const istek = [];
+  const ctx = await baglam(b, "mobil", (r) => { istek.push(r.request().postData()); return r.fulfill({ status: 200, contentType: "application/json", body: '{"success":true}' }); });
+  const p = await ctx.newPage();
+  await p.goto(U(`/urunler/${kangal.slug}/`));
+  const f = p.locator("form[data-form=teklif]");
+  await f.locator('input[data-cap="kangal"]').fill("63");
+  await DOLDUR.teklif(f);
+  await f.locator('button[type="submit"]').click();
+  await p.waitForTimeout(800);
+  const j = istek[0] ? JSON.parse(istek[0]) : {};
+  ok(j["Ürün"] === "Kangal boru" && j["Çap (mm)"] === "63" && j["Miktar"] === "600 metre" && /kangal/.test(j.subject || ""), "kangal teklifi: ürün, yazılan çap 63, birim metre JSON'da", JSON.stringify(j).slice(0, 200));
+  await f.locator('input[data-cap="kangal"]').fill("20");
+  await DOLDUR.teklif(f);
+  await f.locator('button[type="submit"]').click();
+  await p.waitForTimeout(300);
+  ok(istek.length === 1, "kangal çapı 32–125 dışında (20) reddediliyor");
+  await ctx.close();
+}
+
+// ---------- 4. Bağlantılar ve mobil çubuk ----------
+async function baglantilar(b) {
+  const tumHref = new Set();
+  const ctx = await baglam(b, "masaustu");
+  const p = await ctx.newPage();
+  for (const s of gercekSayfalar()) {
+    await p.goto(U(s));
+    (await p.$$eval("a[href]", (as) => as.map((a) => a.getAttribute("href")))).forEach((h) => tumHref.add(h));
+    // Telefon metni ile tel: linki birebir aynı mı
+    const uyumsuz = await p.$$eval('a[href^="tel:"]', (as) => as.map((a) => [a.getAttribute("href").slice(4), a.textContent.replace(/[^\d]/g, "")]).filter(([t, m]) => m.length >= 10 && ("+90" + m.replace(/^0/, "")) !== t && ("+" + m) !== t));
+    ok(uyumsuz.length === 0, `${s}: görünen numara ile tel: bağlantısı aynı`, JSON.stringify(uyumsuz));
+  }
+  const h = [...tumHref];
+  ok(h.includes("tel:+905318277753"), "tel:+905318277753 var");
+  ok(h.includes("tel:+905414257762"), "tel:+905414257762 var");
+  ok(h.some((x) => x.startsWith(`https://wa.me/${WA}?text=`)), `wa.me/${WA}?text=… bağlantısı var`);
+  const yt = h.filter((x) => x.startsWith("https://www.google.com/maps/dir/?api=1&destination="));
+  ok(yt.length > 0 && /ERPAS|Pasinler/i.test(decodeURIComponent(yt[0])), "Google Maps yol tarifi (maps/dir/?api=1&destination=…) var", yt[0]);
+  ok(h.some((x) => /^https:\/\/www\.instagram\.com\/erpas\.plastik25\/?$/.test(x)), "Instagram bağlantısı var");
+  const yeniSekme = await (async () => { await p.goto(U("/iletisim/")); return p.$$eval('a[href^="http"]', (as) => as.filter((a) => a.target === "_blank" && !/noopener/.test(a.rel)).length); })();
+  ok(yeniSekme === 0, "yeni sekmede açılan dış bağlantılarda rel=noopener");
+  ok(!(await p.locator(".mobil-cubuk").isVisible()), "[masaüstü] mobil sabit çubuk gizli");
+  await ctx.close();
+
+  const m = await baglam(b, "mobil");
+  const q = await m.newPage();
+  for (const s of ["/", `/urunler/${urunCap("110").slug}/`, "/bayilik/"]) {
+    await q.goto(U(s));
+    const cubuk = q.locator(".mobil-cubuk");
+    const bilgi = await cubuk.evaluate((e) => ({ etiketler: [...e.querySelectorAll("a")].map((a) => a.firstChild && [...a.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join("")), hrefler: [...e.querySelectorAll("a")].map((a) => a.getAttribute("href")), alt: e.getBoundingClientRect().bottom, yuk: e.getBoundingClientRect().height }));
+    ok(await cubuk.isVisible() && Math.abs(bilgi.alt - 844) < 2, `[mobil] ${s} sabit çubuk ekranın altında görünür`);
+    ok(JSON.stringify(bilgi.etiketler) === JSON.stringify(["Ara", "WhatsApp", "Teklif"]), `[mobil] ${s} çubuk sırası Ara | WhatsApp | Teklif`, JSON.stringify(bilgi.etiketler));
+    ok(bilgi.hrefler[0] === "tel:+905318277753" && bilgi.hrefler[1].startsWith(`https://wa.me/${WA}`) && /#teklif$/.test(bilgi.hrefler[2]), `[mobil] ${s} çubuk bağlantıları doğru`, bilgi.hrefler.join(" | "));
+    await q.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await q.waitForTimeout(200);
+    const sonAlt = await q.evaluate(() => document.querySelector(".telif").getBoundingClientRect().bottom);
+    ok(sonAlt <= 844 - bilgi.yuk + 1, `[mobil] ${s} sayfa sonu (telif satırı) çubuğun altında kalmıyor`, `telif alt=${sonAlt}, çubuk üst=${844 - bilgi.yuk}`);
+    // Dokunma hedefleri
+    const kucuk = await q.$$eval(".dugme, .mobil-cubuk a", (as) => as.filter((a) => a.offsetParent && a.getBoundingClientRect().height < 44).map((a) => a.textContent.trim().slice(0, 30) + ":" + Math.round(a.getBoundingClientRect().height)));
+    ok(kucuk.length === 0, `[mobil] ${s} butonlar en az 44px yüksek`, kucuk.join(", "));
+  }
+  await m.close();
+}
+
+// ---------- 6. Brif uyumu ----------
+async function brif(b) {
+  const ctx = await baglam(b, "masaustu");
+  const p = await ctx.newPage();
+  await p.goto(U("/"));
+  const stil = (sel, ...props) => p.locator(sel).first().evaluate((e, props) => { const c = getComputedStyle(e); return Object.fromEntries(props.map((x) => [x, c[x]])); }, props);
+  const etkinZemin = (sel) => p.locator(sel).first().evaluate((e) => { for (let x = e; x; x = x.parentElement) { const bg = getComputedStyle(x).backgroundColor; if (!/rgba\(0, 0, 0, 0\)|transparent/.test(bg)) return bg; } return "rgb(255, 255, 255)"; });
+  const renkKontrol = async (ad, sel, beklenenRenk, beklenenZemin, enAz = 4.5) => {
+    const c = await stil(sel, "color");
+    const z = await etkinZemin(sel);
+    const cr = kontrast(rgb(c.color), rgb(z));
+    ok(hex(rgb(c.color)) === beklenenRenk, `${ad}: yazı rengi ${beklenenRenk}`, hex(rgb(c.color)));
+    if (beklenenZemin) ok(hex(rgb(z)) === beklenenZemin, `${ad}: zemin ${beklenenZemin}`, hex(rgb(z)));
+    ok(cr >= enAz, `${ad}: kontrast ${cr.toFixed(2)} ≥ ${enAz}`, cr.toFixed(2));
+    return cr;
+  };
+  await renkKontrol("Gövde metni / sayfa zemini (body)", "body", "#16212E", "#F6F7F9");
+  await renkKontrol("Header", "header.baslik .logo strong", "#FFFFFF", "#002252");
+  await renkKontrol("Footer", "footer.alt-bilgi p", "#C9D3E0", "#002252");
+  await renkKontrol("Ana CTA 'Teklif Al' (hero)", ".kahraman .dugme-ana", "#16212E", "#F28A1E");
+  await renkKontrol("Header 'Teklif Al'", ".menu-teklif .dugme-ana", "#16212E", "#F28A1E");
+  await renkKontrol("WhatsApp butonu", ".kahraman .dugme-wa", "#FFFFFF", "#1C7C45");
+  await renkKontrol("Metin içi link", "#h-fabrika ~ p a", "#1F4E8C", null);
+  await renkKontrol("H2 başlık", "#h-urunler", "#1F4E8C", null);
+  await renkKontrol("İkincil buton (Yol Tarifi)", ".iletisim-liste .dugme-ikincil", "#1F4E8C", "#FFFFFF");
+  const ik = await stil(".iletisim-liste .dugme-ikincil", "borderTopWidth", "borderTopColor");
+  ok(ik.borderTopWidth === "2px" && hex(rgb(ik.borderTopColor)) === "#1F4E8C", "İkincil buton: 2px #1F4E8C kenar", JSON.stringify(ik));
+  const lk = await stil("#h-fabrika ~ p a", "textDecorationLine");
+  ok(/underline/.test(lk.textDecorationLine), "Metin içi link altı çizili", lk.textDecorationLine);
+  const cta = await stil(".kahraman .dugme-ana", "height", "fontSize", "fontWeight");
+  ok(parseFloat(cta.height) >= 48 && parseFloat(cta.fontSize) >= 16 && Number(cta.fontWeight) >= 600, "Ana CTA ≥48px yükseklik, ≥16px, kalın", JSON.stringify(cta));
+  const tema = await p.getAttribute('meta[name="theme-color"]', "content");
+  ok(String(tema).toUpperCase() === "#002252", "theme-color #002252", tema);
+  // Odak halkası: klavyeyle açık zemindeki ilk bağlantıya gel
+  let odak = null;
+  for (let i = 0; i < 60; i++) {
+    await p.keyboard.press("Tab");
+    odak = await p.evaluate(() => { const e = document.activeElement; if (!e || e.closest(".koyu-alan") || e.classList.contains("atla") || e.closest(".mobil-cubuk") || e.tagName === "BODY") return null; const c = getComputedStyle(e); return { metin: e.textContent.trim().slice(0, 30), stil: c.outlineStyle, gen: c.outlineWidth, renk: c.outlineColor, bosluk: c.outlineOffset }; });
+    if (odak) break;
+  }
+  ok(odak && odak.stil !== "none" && odak.gen === "3px" && hex(rgb(odak.renk)) === "#1F4E8C", "Odak halkası açık zeminde 3px #1F4E8C", JSON.stringify(odak));
+  // Koyu zeminde odak
+  await p.goto(U("/"));
+  await p.keyboard.press("Tab"); await p.keyboard.press("Tab");
+  const koyuOdak = await p.evaluate(() => { const e = document.activeElement; const c = getComputedStyle(e); return { el: e.className || e.tagName, renk: c.outlineColor, stil: c.outlineStyle }; });
+  ok(hex(rgb(koyuOdak.renk)) === "#F28A1E" && koyuOdak.stil !== "none", "Koyu zeminde (header logo) odak halkası #F28A1E", JSON.stringify(koyuOdak));
+
+  // Metinler
+  const t = async (sel) => (await p.locator(sel).first().innerText()).replace(/\s+/g, " ").trim();
+  ok((await t("h1")) === "Fabrikadan Tarlaya Mandallı Yağmurlama Borusu", "Hero başlık brifle aynı", await t("h1"));
+  ok((await t(".kahraman .giris")) === "75, 90, 110 ve 125 mm halka mandallı boru ile 32–125 mm kangal boru, Pasinler'deki fabrikamızdan doğrudan. Türkiye'nin her yerine gönderiyoruz.", "Hero alt satır brifle aynı");
+  ok((await t(".kahraman .slogan")) === "Toprağa Saygı, Suya Değer", "Slogan üst satırda");
+  const heroD = await p.$$eval(".kahraman .dugmeler a", (as) => as.map((a) => [...a.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join("").trim()));
+  ok(JSON.stringify(heroD) === JSON.stringify(["Teklif Al", "WhatsApp'tan Yaz"]), "Hero butonları: Teklif Al · WhatsApp'tan Yaz", JSON.stringify(heroD));
+  ok((await t(".kahraman-tel")) === "0531 827 77 53" && (await p.getAttribute(".kahraman-tel a", "href")) === "tel:+905318277753", "Hero altında tel: 0531 827 77 53");
+  const guven = await p.$$eval(".guven-liste li", (ls) => ls.map((l) => l.innerText.replace(/^\d\s*/, "").trim()));
+  ok(JSON.stringify(guven) === JSON.stringify(["Fabrikadan doğrudan satış, aracısız", "4 çap: 75 · 90 · 110 · 125 mm", "Türkiye geneline gönderim, Doğu Anadolu'da bayilik"]), "3 güven maddesi brifle aynı", JSON.stringify(guven));
+  ok((await t(".fabrika-not")) === "Fabrika: Pasinler / Erzurum", "Güven şeridi altında 'Fabrika: Pasinler / Erzurum'");
+  const menu = await p.$$eval("#ana-menu a", (as) => as.map((a) => a.textContent.trim()));
+  ok(JSON.stringify(menu) === JSON.stringify(["Ürünler", "Bayilik", "Hakkımızda", "İletişim", "Teklif Al"]), "Menü sırası: Ürünler · Bayilik · Hakkımızda · İletişim + Teklif Al", JSON.stringify(menu));
+  ok((await p.getAttribute("header .logo", "href")) === (BASE || "") + "/", "Logo ana sayfaya gidiyor");
+  const bolumler = await p.$$eval("main > section", (ss) => ss.map((s) => s.className.split(" ")[0] + (s.querySelector("h2") ? ":" + s.querySelector("h2").textContent.trim() : "")));
+  const sira = ["kahraman", "guven", "Çapınızı seçin", "Nasıl sipariş", "fabrika", "bayi", "İletişim"];
+  const idx = sira.map((x) => bolumler.findIndex((bb) => bb.includes(x)));
+  ok(idx.every((x, i) => x >= 0 && (i === 0 || x > idx[i - 1])), "Ana sayfa bölüm sırası brifle aynı (hero, güven, çap seçici, nasıl, fabrika, bayilik bandı, iletişim)", JSON.stringify(bolumler));
+  const kartlar = await p.$$eval(".izgara-kart .kart", (ks) => ks.map((k) => ({ rozet: k.querySelector(".cap-rozet").textContent, dugme: [...k.querySelector(".dugme-ana").childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join("").trim(), href: k.querySelector(".dugme-ana").getAttribute("href") })));
+  ok(kartlar.length === 5 && CAPLAR.every((c, i) => kartlar[i].rozet === `${c} mm` && kartlar[i].dugme === "Bu çap için teklif al" && kartlar[i].href.includes(`urun=mandalli&cap=${c}`)) && /32–125/.test(kartlar[4].rozet), "Çap kartları 75/90/110/125 + Kangal, 'Bu çap için teklif al' (?urun=&cap=)", JSON.stringify(kartlar));
+  const adimlar = await p.$$eval("#h-nasil ~ .adimlar h3", (h) => h.map((x) => x.textContent));
+  ok(adimlar.length === 3, "Nasıl sipariş: 3 adım", JSON.stringify(adimlar));
+  ok((await p.locator('.bant a.dugme[href$="/bayilik/"]').innerText()).trim() === "Bayilik Başvurusu Yap", "Bayilik bandı 'Bayilik Başvurusu Yap' -> /bayilik/");
+  ok((await p.locator("#h-iletisim ~ .iletisim-izgara iframe").count()) === 1 && (await p.locator('#h-iletisim ~ .iletisim-izgara a[href^="tel:"]').count()) === 2, "Ana sayfa iletişim: iki telefon + harita");
+  ok((await p.locator('a[href$="/hakkimizda/"]', { hasText: "Hakkımızda" }).count()) >= 1, "Fabrika tanıtımında Hakkımızda bağlantısı");
+
+  // Görseller: YZ afişi yok, çizimler "Temsili çizim"
+  const tumGorsel = [];
+  for (const s of gercekSayfalar()) {
+    await p.goto(U(s));
+    const g = await p.$$eval("img", (is) => is.map((i) => ({ src: i.getAttribute("src"), alt: i.getAttribute("alt"), not: i.closest("figure") && i.closest("figure").querySelector("figcaption") ? i.closest("figure").querySelector("figcaption").textContent.trim() : null, marka: !!i.closest("header .logo") })));
+    g.forEach((x) => tumGorsel.push({ ...x, s }));
+    const metin = await p.evaluate(() => document.body.innerText);
+    const yasak = metin.match(/\b\d+([.,]\d+)?\s*(bar|atü|atm|PN\s?\d+)\b|₺|\bTL\b|\bTSE\b|\bISO\s?\d|sertifika|kapasite|\d+\s*yıl(lık)? (tecrübe|deneyim)|(19|20)\d\d'?(den|dan|ten|tan) beri|\d+\s*(saat|dakika|gün) içinde (dön|ara)/i);
+    ok(!yasak, `${s}: teyitsiz fiyat/basınç/sertifika/yıl/kapasite/dönüş süresi yazılmamış`, yasak && yasak[0]);
+  }
+  const yz = tumGorsel.filter((x) => /afis|afiş|kampanya|poster|ig-\d|instagram|yz|ai[-_.]/i.test(x.src));
+  ok(yz.length === 0, "YZ/afiş görseli kullanılmıyor", yz.map((x) => x.src).join(", "));
+  const izinsiz = tumGorsel.filter((x) => !/(cizim\.svg|logo(-96)?\.jpg|\/uploads\/)/.test(x.src));
+  ok(izinsiz.length === 0, "Yalnız çizim, logo ve panel yüklemesi görseller kullanılıyor", izinsiz.map((x) => x.src).join(", "));
+  const cizimNotsuz = tumGorsel.filter((x) => /cizim\.svg/.test(x.src) && x.not !== "Temsili çizim");
+  ok(cizimNotsuz.length === 0, `Tüm çizimlerin (${tumGorsel.filter((x) => /cizim/.test(x.src)).length}) altında "Temsili çizim"`, cizimNotsuz.map((x) => x.s + " " + x.src).join(", "));
+  const logoDis = tumGorsel.filter((x) => /logo/.test(x.src) && !x.marka);
+  ok(logoDis.length === 0, "Logo yalnız marka alanında (header)", logoDis.map((x) => x.s).join(", "));
+  const altBos = tumGorsel.filter((x) => !x.marka && !(x.alt || "").trim());
+  ok(altBos.length === 0, "İçerik görsellerinde Türkçe alt metin dolu", altBos.map((x) => x.s + " " + x.src).join(", "));
+
+  // Ürün sayfası etiketleri
+  await p.goto(U(`/urunler/${urunCap("110").slug}/`));
+  const ud = await p.$$eval(".urun-ust .dugmeler a", (as) => as.map((a) => [...a.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join("").trim()));
+  ok(JSON.stringify(ud) === JSON.stringify(["Bu çap için teklif al", "WhatsApp'tan Yaz", "Ara: 0531 827 77 53"]), "Ürün sayfası butonları: Bu çap için teklif al · WhatsApp'tan Yaz · Ara", JSON.stringify(ud));
+  const cip = await p.locator(".cip-aktif").evaluate((e) => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor]);
+  ok(hex(rgb(cip[1])) === "#F28A1E" && kontrast(rgb(cip[0]), rgb(cip[1])) >= 4.5, `Aktif çap çipi turuncu, yazı kontrastı ${kontrast(rgb(cip[0]), rgb(cip[1])).toFixed(2)}`, `${hex(rgb(cip[0]))} / ${hex(rgb(cip[1]))}`);
+  const waUrun = decodeURIComponent((await p.getAttribute(".urun-ust .dugme-wa", "href")).split("text=")[1]);
+  ok(waUrun === "Merhaba, 110 mm mandallı boru, yaklaşık ___ adet, il: ___ için fiyat istiyorum.", "Ürün sayfası WhatsApp hazır mesajı brifle aynı", waUrun);
+  ok((await p.locator('form[data-form=teklif] button[type=submit]').innerText()).trim() === "Teklif İste", "Teklif formu gönder butonu 'Teklif İste'");
+  const alanlar = await p.$$eval("form[data-form=teklif] label, form[data-form=teklif] legend", (ls) => ls.map((l) => l.textContent.replace(/\*|\(isteğe bağlı\)/g, "").trim()).filter(Boolean));
+  const gerekli = ["Ürün", "Çap", "Miktar", "Ad Soyad", "Telefon", "İl", "İlçe", "Müşteri tipi", "Ne zaman lazım?", "Not", "E-posta"];
+  ok(gerekli.every((x) => alanlar.includes(x)), "Teklif formunda brifteki tüm alanlar", gerekli.filter((x) => !alanlar.includes(x)).join(", "));
+  const ilSayisi = await p.locator('form[data-form=teklif] select[name="İl"] option').count();
+  ok(ilSayisi === 82, "İl listesi 81 il (+ boş seçenek)", String(ilSayisi));
+  const soluk = await p.locator("form .yardim").first().evaluate((e) => getComputedStyle(e).color);
+  ok(hex(rgb(soluk)) === "#4A5566", "Soluk metin (form yardım) #4A5566", hex(rgb(soluk)));
+
+  // Bayilik
+  await p.goto(U("/bayilik/"));
+  const fayda = await p.$$eval(".fayda-liste h2", (h) => h.map((x) => x.textContent.trim()));
+  ok(JSON.stringify(fayda) === JSON.stringify(["Fabrika fiyatı", "Bölgesel öncelik", "Sevkiyat"]), "Bayilik: önce 3 fayda", JSON.stringify(fayda));
+  const sonra = await p.evaluate(() => { const h = [...document.querySelectorAll("h2")].find((x) => /Başvurudan sonra ne olur/.test(x.textContent)); const f = document.querySelector("form[data-form=bayilik]"); return !!h && !!(h.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING); });
+  ok(sonra, "Bayilik: 'Başvurudan sonra ne olur?' formdan önce");
+  ok((await p.locator('form[data-form=bayilik] button[type=submit]').innerText()).trim() === "Başvuruyu Gönder", "Bayilik gönder butonu 'Başvuruyu Gönder'");
+  const faal = await p.$$eval('select[name="Faaliyet alanı"] option', (o) => o.map((x) => x.textContent).slice(1));
+  ok(JSON.stringify(faal) === JSON.stringify(["Zirai malzeme bayisi", "Tesisatçı", "Kooperatif", "Diğer"]), "Faaliyet alanı seçenekleri brifle aynı");
+  // Her sayfada bayilik bağlantısı
+  const bayiYok = [];
+  for (const s of gercekSayfalar()) { await p.goto(U(s)); if ((await p.locator('a[href$="/bayilik/"]').count()) === 0) bayiYok.push(s); }
+  ok(bayiYok.length === 0, "Her sayfada /bayilik/ bağlantısı var", bayiYok.join(", "));
+  await ctx.close();
+
+  // Mobil çubuk renkleri
+  const m = await baglam(b, "mobil");
+  const q = await m.newPage();
+  await q.goto(U("/"));
+  const cub = await q.evaluate(() => { const c = (s) => getComputedStyle(document.querySelector(s)); return { zemin: c(".mobil-cubuk").backgroundColor, ara: c(".mobil-cubuk a").color, wa: c(".mobil-cubuk .wa").backgroundColor, waYazi: c(".mobil-cubuk .wa").color, tek: c(".mobil-cubuk .teklif").backgroundColor, tekYazi: c(".mobil-cubuk .teklif").color }; });
+  ok(hex(rgb(cub.zemin)) === "#002252" && hex(rgb(cub.ara)) === "#FFFFFF", "Mobil çubuk zemini #002252, Ara beyaz", JSON.stringify(cub));
+  ok(hex(rgb(cub.wa)) === "#1C7C45" && hex(rgb(cub.waYazi)) === "#FFFFFF" && kontrast(rgb(cub.wa), rgb(cub.waYazi)) >= 4.5, `Mobil çubuk WhatsApp #1C7C45/beyaz (${kontrast(rgb(cub.wa), rgb(cub.waYazi)).toFixed(2)})`);
+  ok(hex(rgb(cub.tek)) === "#F28A1E" && hex(rgb(cub.tekYazi)) === "#16212E", `Mobil çubuk Teklif #F28A1E/#16212E (${kontrast(rgb(cub.tek), rgb(cub.tekYazi)).toFixed(2)})`);
+  // Ekran görüntüleri
+  if (EKRAN) {
+    fs.mkdirSync(EKRAN, { recursive: true });
+    for (const [ad, s] of [["ana-sayfa", "/"], ["urun-110mm", `/urunler/${urunCap("110").slug}/`], ["bayilik", "/bayilik/"], ["iletisim", "/iletisim/"]]) {
+      await q.goto(U(s)); await q.waitForTimeout(200);
+      await q.screenshot({ path: path.join(EKRAN, `mobil-${ad}.png`), fullPage: true });
+    }
+  }
+  await m.close();
+}
+
+(async () => {
+  const srv = await sunucu(BASE, PORT);
+  const exe = process.env.CHROME || (fs.existsSync("/usr/bin/google-chrome") ? "/usr/bin/google-chrome" : undefined);
+  const b = await chromium.launch(exe ? { executablePath: exe } : {});
+  try {
+    const sec = (process.env.BOLUM || "1,2,3,4,6").split(",");
+    if (sec.includes("1")) await sayfaKontrolleri(b);
+    if (sec.includes("2")) await musteriAkisi(b);
+    if (sec.includes("3")) await formlar(b);
+    if (sec.includes("4")) await baglantilar(b);
+    if (sec.includes("6")) await brif(b);
+  } catch (e) {
+    ok(false, "test çalışırken beklenmeyen hata", e.stack);
+  }
+  await b.close(); srv.close();
+  const o = ozet();
+  console.log(`\n[${o.etiket}] Toplam ${o.gecti + o.kaldi} kontrol: ${o.gecti} geçti, ${o.kaldi} kaldı`);
+  if (process.env.SONUC_JSON) fs.writeFileSync(process.env.SONUC_JSON, JSON.stringify(o, null, 1));
+  process.exit(o.kaldi ? 1 : 0);
+})();
