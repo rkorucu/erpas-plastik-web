@@ -4,7 +4,7 @@
 const http = require("http"), fs = require("fs"), path = require("path");
 const KOK = path.join(__dirname, "dist");
 const PORT = Number(process.argv[2] || process.env.PORT || 8080);
-const TIP = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".txt": "text/plain; charset=utf-8", ".xml": "application/xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".pdf": "application/pdf" };
+const TIP = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".txt": "text/plain; charset=utf-8", ".xml": "application/xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".pdf": "application/pdf", ".yml": "text/yaml; charset=utf-8", ".json": "application/json" };
 http.createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
   let dosya = path.normalize(path.join(KOK, p));

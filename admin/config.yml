@@ -1,0 +1,142 @@
+# Erpas Plastik yönetim paneli (Sveltia CMS) - https://rkorucu.github.io/erpas-plastik-web/admin/
+# Giriş: "Sign In with Token" + GitHub ince ayarlı token (yalnız bu repo, Contents: Read and write). Ayrıntı: README.md
+backend:
+  name: github
+  repo: rkorucu/erpas-plastik-web
+  branch: main
+  commit_messages:
+    update: "Panel: {{path}} güncellendi"
+    uploadMedia: "Panel: {{path}} yüklendi"
+    deleteMedia: "Panel: {{path}} silindi"
+
+site_url: https://rkorucu.github.io/erpas-plastik-web
+display_url: https://rkorucu.github.io/erpas-plastik-web
+logo_url: https://rkorucu.github.io/erpas-plastik-web/assets/img/logo-96.jpg
+
+# Yüklenen fotoğraflar repoda assets/img/uploads/ içine kaydedilir.
+# Veride "/assets/img/uploads/dosya.webp" olarak tutulur; build.js yayında başına /erpas-plastik-web ekler.
+media_folder: assets/img/uploads
+public_folder: /assets/img/uploads
+
+media_libraries:
+  all:
+    transformations:
+      raster_image: { format: webp, quality: 85, width: 1600 }
+  default:
+    config:
+      max_file_size: 5000000
+
+collections:
+  - name: veri
+    label: Site içeriği
+    description: >-
+      Ürünler ve firma bilgileri. Kaydettikten yaklaşık 1–2 dakika sonra site güncellenir.
+      BAŞVURULAR (teklif ve bayilik formları) burada değil, firmanın e-postasında ve
+      Web3Forms panelinde (https://app.web3forms.com/) görünür.
+    editor: { preview: false }
+    files:
+      - name: urunler
+        label: Ürünler
+        file: data/urunler.json
+        fields:
+          - name: urunler
+            label: Ürünler
+            label_singular: Ürün
+            widget: list
+            root: true
+            summary: "{{sira}} · {{ad}}"
+            fields:
+              - { name: slug, label: "Adres (slug)", widget: string, hint: "Sayfa adresi: /urunler/<slug>/. Yayındaki ürünlerde değiştirmeyin.", pattern: ['^[a-z0-9-]+$', 'Yalnız küçük harf, rakam ve tire'] }
+              - { name: yayinda, label: Yayında, widget: boolean, default: true, hint: "Kapalıysa ürün sitede görünmez." }
+              - { name: sira, label: Sıra, widget: number, value_type: int, hint: "Küçük sayı önce gösterilir." }
+              - { name: aile, label: Ürün ailesi, widget: select, options: [{ label: Mandallı boru, value: mandalli }, { label: Kangal boru, value: kangal }] }
+              - { name: ad, label: Ürün adı, widget: string }
+              - { name: kisaAd, label: Kısa ad, widget: string }
+              - { name: kategori, label: Kategori, widget: string }
+              - { name: cap, label: "Çap (mm)", widget: string, required: false, hint: "Mandallı ürünlerde zorunlu (ör. 110). Kangalda boş bırakın." }
+              - { name: ozet, label: Kart özeti, widget: text }
+              - { name: aciklama, label: Açıklama, widget: text }
+              - { name: kullanimAlani, label: Kullanım alanı, widget: list, required: false, field: { name: madde, label: Madde, widget: string } }
+              - name: ozellikler
+                label: Özellikler
+                label_singular: Özellik
+                widget: list
+                required: false
+                summary: "{{ad}}: {{deger}}"
+                hint: "Yalnız teyit edilmiş bilgi yazın (basınç, boy, fiyat gibi bilgileri teyitsiz eklemeyin)."
+                fields:
+                  - { name: ad, label: Özellik, widget: string }
+                  - { name: deger, label: Değer, widget: string }
+              - { name: gorsel, label: Fotoğraf, widget: image, required: false, hint: "Bu çapın gerçek fotoğrafı. Boşsa 'Temsili çizim' gösterilir. Yapay zekâ görseli veya afiş yüklemeyin." }
+              - { name: gorselAlt, label: "Fotoğraf açıklaması (alt metin)", widget: string, required: false, hint: "Ör. 110 mm mandallı boru ucu ve turuncu mandal" }
+              - { name: teknikNot, label: Teknik not, widget: text, required: false }
+              - { name: seoBaslik, label: "Google başlığı", widget: string, required: false }
+              - { name: seoAciklama, label: "Google açıklaması", widget: text, required: false }
+
+      - name: firma
+        label: Firma bilgileri
+        file: data/firma.json
+        fields:
+          - { name: ad, label: Firma adı, widget: string }
+          - { name: adBuyuk, label: "Firma adı (büyük harf)", widget: string }
+          - { name: slogan, label: Slogan, widget: string }
+          - { name: faaliyet, label: Faaliyet, widget: string }
+          - { name: siteUrl, label: Site adresi, widget: string, hint: "Sonunda / olmadan. Alan adı alınınca değiştirin." }
+          - name: telefonlar
+            label: Telefonlar
+            label_singular: Telefon
+            widget: list
+            summary: "{{kisi}} · {{goster}}"
+            hint: "İlk telefon ana numaradır (Ara butonları)."
+            fields:
+              - { name: goster, label: "Görünen numara", widget: string, hint: "Ör. 0531 827 77 53" }
+              - { name: tel, label: "Arama numarası", widget: string, hint: "Ör. +905318277753 (boşluksuz)" }
+              - { name: kisi, label: Kişi, widget: string, required: false }
+              - { name: not, label: Not, widget: string, required: false }
+          - name: whatsapp
+            label: WhatsApp
+            widget: object
+            fields:
+              - { name: etkin, label: Etkin, widget: boolean, default: true }
+              - { name: numara, label: "Numara (90 ile, boşluksuz)", widget: string, hint: "Ör. 905318277753" }
+              - { name: goster, label: Görünen numara, widget: string }
+          - { name: eposta, label: E-posta, widget: string, required: false }
+          - name: adres
+            label: Adres
+            widget: object
+            fields:
+              - { name: satir, label: Adres satırı, widget: string }
+              - { name: postaKodu, label: Posta kodu, widget: string }
+              - { name: ilce, label: İlçe, widget: string }
+              - { name: il, label: İl, widget: string }
+              - { name: plusCode, label: Plus Code, widget: string, required: false }
+              - { name: hedef, label: "Yol tarifi hedefi", widget: string, hint: "Google Haritalar'da aranacak metin (yol tarifi ve harita)" }
+              - { name: haritaUrl, label: Harita bağlantısı, widget: string, required: false }
+          - name: sosyal
+            label: Sosyal medya
+            label_singular: Hesap
+            widget: list
+            required: false
+            summary: "{{ad}} · {{kullanici}}"
+            fields:
+              - { name: ad, label: Ad, widget: string }
+              - { name: url, label: Bağlantı, widget: string }
+              - { name: kullanici, label: Kullanıcı adı, widget: string }
+          - { name: satisModeli, label: Satış modeli, widget: list, required: false, field: { name: madde, label: Madde, widget: string } }
+          - name: anasayfa
+            label: Ana sayfa
+            widget: object
+            fields:
+              - { name: heroGorsel, label: "Üst görsel (fabrika fotoğrafı)", widget: image, required: false, hint: "Boşsa temsili çizim gösterilir." }
+              - { name: heroGorselAlt, label: "Üst görsel açıklaması", widget: string, required: false }
+          - name: form
+            label: Formlar
+            widget: object
+            fields:
+              - { name: web3formsKey, label: "Web3Forms erişim anahtarı", widget: string, required: false, hint: "web3forms.com'dan alınan Access Key. Boşsa formlar e-posta göndermez, ziyaretçiyi WhatsApp'a yönlendirir." }
+              - { name: panelUrl, label: "Başvuru paneli bağlantısı", widget: string, required: false }
+          - name: tema
+            label: Tema
+            widget: object
+            fields:
+              - { name: renk, label: "Tarayıcı çubuğu rengi", widget: color, required: false, default: "#002252" }

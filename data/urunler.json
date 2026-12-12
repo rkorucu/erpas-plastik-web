@@ -1,57 +1,173 @@
 [
   {
-    "slug": "mandalli-yagmurlama-borusu",
-    "ad": "Halka Mandallı Yağmurlama Borusu",
-    "kisaAd": "Mandallı yağmurlama borusu",
+    "slug": "mandalli-yagmurlama-borusu-75",
+    "yayinda": true,
+    "sira": 1,
+    "aile": "mandalli",
+    "ad": "75 mm Halka Mandallı Yağmurlama Borusu",
+    "kisaAd": "75'lik mandallı boru",
     "kategori": "Yağmurlama boruları",
-    "seoBaslik": "Mandallı Yağmurlama Borusu 75, 90, 110, 125 mm | Erpas Plastik Erzurum",
-    "seoAciklama": "Erzurum Pasinler'de üretilen halka mandallı yağmurlama borusu. 75'lik, 90'lık, 110'luk ve 125'lik çaplar. Fabrikadan toptan satış ve Türkiye geneline gönderim için teklif alın.",
-    "ozet": "Tarlada yağmurlama hattı kurmak için halka mandallı bağlantılı boru. Erpas'ın Pasinler'deki tesisinde üretilir.",
+    "cap": "75",
+    "ozet": "75 mm (75'lik) halka mandallı yağmurlama borusu. Pasinler'deki fabrikamızda üretilir, fabrikadan satılır.",
+    "aciklama": "Halka mandallı yağmurlama borusu, uçlarındaki mandallı bağlantıyla birbirine eklenerek tarlada sulama hattı oluşturur. Bu sayfa 75 mm çap içindir. Hangi çapın tarlanıza uygun olduğunu hat uzunluğu ve su kaynağınıza göre birlikte belirleyebiliriz.",
     "kullanimAlani": [
       "Tarla ve çayırlarda yağmurlama sulama hattı",
       "Sezon içinde tarlada sökülüp taşınan sulama hatları"
     ],
-    "aciklama": "Halka mandallı yağmurlama borusu, boruların uçlarındaki mandallı bağlantıyla birbirine eklenerek tarlada sulama hattı oluşturur. Erpas bu boruyu dört farklı çapta üretir. Hangi çapın tarlanıza uygun olduğunu, hat uzunluğu ve su kaynağınıza göre birlikte belirleyebiliriz.",
-    "olculer": {
-      "sutunlar": [
-        { "anahtar": "cap", "baslik": "Dış çap (mm)" },
-        { "anahtar": "halkAdi", "baslik": "Piyasada bilinen adı" }
-      ],
-      "satirlar": [
-        { "id": "75", "cap": "75", "halkAdi": "75'lik" },
-        { "id": "90", "cap": "90", "halkAdi": "90'lık" },
-        { "id": "110", "cap": "110", "halkAdi": "110'luk" },
-        { "id": "125", "cap": "125", "halkAdi": "125'lik" }
-      ],
-      "not": "Basınç sınıfı, boru boyu ve et kalınlığı her çap için teyit edildikten sonra bu tabloya eklenecek. Bu bilgiler için bizi arayın ya da teklif isteyin."
-    },
-    "uyumluUrunler": [],
-    "katalogUrl": null,
-    "gorsel": { "dosya": "img/mandalli-boru-cizim.svg", "alt": "Mandallı bağlantıyla birbirine eklenmiş iki yağmurlama borusunu gösteren çizim", "temsili": true },
-    "kaynak": "Erpas Plastik Facebook gönderisi ve Instagram profili, 12.12.2026"
+    "ozellikler": [
+      {
+        "ad": "Çap",
+        "deger": "75 mm"
+      },
+      {
+        "ad": "Piyasada bilinen adı",
+        "deger": "75'lik"
+      },
+      {
+        "ad": "Bağlantı",
+        "deger": "Halka mandallı"
+      }
+    ],
+    "gorsel": "",
+    "gorselAlt": "",
+    "teknikNot": "Basınç sınıfı, boru boyu ve et kalınlığı teyit edildikten sonra eklenecek. Bu bilgiler için bizi arayın ya da teklif isteyin.",
+    "seoBaslik": "75 mm Mandallı Yağmurlama Borusu (75'lik) | Erpas Plastik",
+    "seoAciklama": "Erzurum Pasinler'de üretilen 75 mm (75'lik) halka mandallı yağmurlama borusu. Fabrikadan satış, Türkiye geneline gönderim. Bu çap için teklif alın."
+  },
+  {
+    "slug": "mandalli-yagmurlama-borusu-90",
+    "yayinda": true,
+    "sira": 2,
+    "aile": "mandalli",
+    "ad": "90 mm Halka Mandallı Yağmurlama Borusu",
+    "kisaAd": "90'lık mandallı boru",
+    "kategori": "Yağmurlama boruları",
+    "cap": "90",
+    "ozet": "90 mm (90'lık) halka mandallı yağmurlama borusu. Pasinler'deki fabrikamızda üretilir, fabrikadan satılır.",
+    "aciklama": "Halka mandallı yağmurlama borusu, uçlarındaki mandallı bağlantıyla birbirine eklenerek tarlada sulama hattı oluşturur. Bu sayfa 90 mm çap içindir. Hangi çapın tarlanıza uygun olduğunu hat uzunluğu ve su kaynağınıza göre birlikte belirleyebiliriz.",
+    "kullanimAlani": [
+      "Tarla ve çayırlarda yağmurlama sulama hattı",
+      "Sezon içinde tarlada sökülüp taşınan sulama hatları"
+    ],
+    "ozellikler": [
+      {
+        "ad": "Çap",
+        "deger": "90 mm"
+      },
+      {
+        "ad": "Piyasada bilinen adı",
+        "deger": "90'lık"
+      },
+      {
+        "ad": "Bağlantı",
+        "deger": "Halka mandallı"
+      }
+    ],
+    "gorsel": "",
+    "gorselAlt": "",
+    "teknikNot": "Basınç sınıfı, boru boyu ve et kalınlığı teyit edildikten sonra eklenecek. Bu bilgiler için bizi arayın ya da teklif isteyin.",
+    "seoBaslik": "90 mm Mandallı Yağmurlama Borusu (90'lık) | Erpas Plastik",
+    "seoAciklama": "Erzurum Pasinler'de üretilen 90 mm (90'lık) halka mandallı yağmurlama borusu. Fabrikadan satış, Türkiye geneline gönderim. Bu çap için teklif alın."
+  },
+  {
+    "slug": "mandalli-yagmurlama-borusu-110",
+    "yayinda": true,
+    "sira": 3,
+    "aile": "mandalli",
+    "ad": "110 mm Halka Mandallı Yağmurlama Borusu",
+    "kisaAd": "110'luk mandallı boru",
+    "kategori": "Yağmurlama boruları",
+    "cap": "110",
+    "ozet": "110 mm (110'luk) halka mandallı yağmurlama borusu. Pasinler'deki fabrikamızda üretilir, fabrikadan satılır.",
+    "aciklama": "Halka mandallı yağmurlama borusu, uçlarındaki mandallı bağlantıyla birbirine eklenerek tarlada sulama hattı oluşturur. Bu sayfa 110 mm çap içindir. Hangi çapın tarlanıza uygun olduğunu hat uzunluğu ve su kaynağınıza göre birlikte belirleyebiliriz.",
+    "kullanimAlani": [
+      "Tarla ve çayırlarda yağmurlama sulama hattı",
+      "Sezon içinde tarlada sökülüp taşınan sulama hatları"
+    ],
+    "ozellikler": [
+      {
+        "ad": "Çap",
+        "deger": "110 mm"
+      },
+      {
+        "ad": "Piyasada bilinen adı",
+        "deger": "110'luk"
+      },
+      {
+        "ad": "Bağlantı",
+        "deger": "Halka mandallı"
+      }
+    ],
+    "gorsel": "",
+    "gorselAlt": "",
+    "teknikNot": "Basınç sınıfı, boru boyu ve et kalınlığı teyit edildikten sonra eklenecek. Bu bilgiler için bizi arayın ya da teklif isteyin.",
+    "seoBaslik": "110 mm Mandallı Yağmurlama Borusu (110'luk) | Erpas Plastik",
+    "seoAciklama": "Erzurum Pasinler'de üretilen 110 mm (110'luk) halka mandallı yağmurlama borusu. Fabrikadan satış, Türkiye geneline gönderim. Bu çap için teklif alın."
+  },
+  {
+    "slug": "mandalli-yagmurlama-borusu-125",
+    "yayinda": true,
+    "sira": 4,
+    "aile": "mandalli",
+    "ad": "125 mm Halka Mandallı Yağmurlama Borusu",
+    "kisaAd": "125'lik mandallı boru",
+    "kategori": "Yağmurlama boruları",
+    "cap": "125",
+    "ozet": "125 mm (125'lik) halka mandallı yağmurlama borusu. Pasinler'deki fabrikamızda üretilir, fabrikadan satılır.",
+    "aciklama": "Halka mandallı yağmurlama borusu, uçlarındaki mandallı bağlantıyla birbirine eklenerek tarlada sulama hattı oluşturur. Bu sayfa 125 mm çap içindir. Hangi çapın tarlanıza uygun olduğunu hat uzunluğu ve su kaynağınıza göre birlikte belirleyebiliriz.",
+    "kullanimAlani": [
+      "Tarla ve çayırlarda yağmurlama sulama hattı",
+      "Sezon içinde tarlada sökülüp taşınan sulama hatları"
+    ],
+    "ozellikler": [
+      {
+        "ad": "Çap",
+        "deger": "125 mm"
+      },
+      {
+        "ad": "Piyasada bilinen adı",
+        "deger": "125'lik"
+      },
+      {
+        "ad": "Bağlantı",
+        "deger": "Halka mandallı"
+      }
+    ],
+    "gorsel": "",
+    "gorselAlt": "",
+    "teknikNot": "Basınç sınıfı, boru boyu ve et kalınlığı teyit edildikten sonra eklenecek. Bu bilgiler için bizi arayın ya da teklif isteyin.",
+    "seoBaslik": "125 mm Mandallı Yağmurlama Borusu (125'lik) | Erpas Plastik",
+    "seoAciklama": "Erzurum Pasinler'de üretilen 125 mm (125'lik) halka mandallı yağmurlama borusu. Fabrikadan satış, Türkiye geneline gönderim. Bu çap için teklif alın."
   },
   {
     "slug": "kangal-boru",
+    "yayinda": true,
+    "sira": 5,
+    "aile": "kangal",
     "ad": "Kangal Sulama Borusu",
     "kisaAd": "Kangal boru",
     "kategori": "Kangal borular",
-    "seoBaslik": "Kangal Sulama Borusu | Erpas Plastik Pasinler, Erzurum",
-    "seoAciklama": "Erpas Plastik'ten tarımsal sulama için kangal boru. Erzurum Pasinler'deki tesisten toptan satış, bayilik ve Türkiye geneline gönderim. Çap ve miktar için teklif alın.",
-    "ozet": "Rulo (kangal) halinde sevk edilen tarımsal sulama borusu.",
+    "cap": "",
+    "ozet": "Rulo (kangal) halinde sevk edilen tarımsal sulama borusu. 32–125 mm aralığında.",
+    "aciklama": "Kangal boru, rulo halinde sarılı olarak sevk edilir ve uzun mesafelerde az ek yeri ile döşenir. Kangal ve yağmurlama borularımızı 32 ile 125 mm arasındaki çaplarda üretiyoruz. Hangi çapların stokta olduğunu ve rulo uzunluklarını teklif sırasında bildiriyoruz.",
     "kullanimAlani": [
       "Su kaynağından tarlaya su taşıma",
       "Tarımsal sulama hatları"
     ],
-    "aciklama": "Kangal boru, rulo halinde sarılı olarak sevk edilir ve uzun mesafelerde az ek yeri ile döşenir. Erpas, kangal ve yağmurlama borularını 32 ile 125 mm arasındaki çaplarda ürettiğini belirtmektedir. Kangal boru için hangi çapların stokta olduğunu ve rulo uzunluklarını teklif sırasında bildiriyoruz.",
-    "olculer": {
-      "sutunlar": [],
-      "satirlar": [],
-      "not": "Kangal boru için model bazında çap, basınç sınıfı ve rulo uzunluğu listesi teyit edildikten sonra burada tablo olarak yayımlanacak."
-    },
-    "aralikNotu": "Üretim aralığı (kangal ve yağmurlama boruları birlikte): 32–125 mm",
-    "uyumluUrunler": [],
-    "katalogUrl": null,
-    "gorsel": { "dosya": "img/kangal-boru-cizim.svg", "alt": "Rulo halinde sarılmış kangal boruyu gösteren çizim", "temsili": true },
-    "kaynak": "Erpas Plastik Instagram profili ve Google işletme yorumları, 12.12.2026"
+    "ozellikler": [
+      {
+        "ad": "Üretim aralığı",
+        "deger": "32–125 mm"
+      },
+      {
+        "ad": "Sevk şekli",
+        "deger": "Rulo (kangal)"
+      }
+    ],
+    "gorsel": "",
+    "gorselAlt": "",
+    "teknikNot": "Çap listesi, basınç sınıfı ve rulo uzunluğu teyit edildikten sonra burada yayımlanacak.",
+    "seoBaslik": "Kangal Sulama Borusu 32–125 mm | Erpas Plastik Pasinler, Erzurum",
+    "seoAciklama": "Erpas Plastik'ten tarımsal sulama için kangal boru, 32–125 mm. Erzurum Pasinler'deki fabrikadan satış, bayilik ve Türkiye geneline gönderim. Teklif alın."
   }
 ]
