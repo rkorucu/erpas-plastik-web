@@ -1,0 +1,25 @@
+{
+  "ad": "Erpas Plastik",
+  "adBuyuk": "ERPAS PLASTİK",
+  "slogan": "Toprağa Saygı, Suya Değer",
+  "faaliyet": "Tarımsal sulama boruları üretimi",
+  "siteUrl": null,
+  "telefonlar": [
+    { "goster": "0531 827 77 53", "tel": "+905318277753", "not": "Sipariş ve WhatsApp hattı" },
+    { "goster": "0541 425 77 62", "tel": "+905414257762", "not": "" }
+  ],
+  "whatsapp": { "etkin": true, "numara": "905318277753", "goster": "0531 827 77 53" },
+  "eposta": null,
+  "adres": {
+    "satir": "Büyüktüy, Küme Evler No.111",
+    "postaKodu": "25300",
+    "ilce": "Pasinler",
+    "il": "Erzurum",
+    "plusCode": "XCGV+HQ Pasinler, Erzurum",
+    "haritaUrl": "https://www.google.com/maps/search/?api=1&query=ERPAS%20PLAST%C4%B0K%20B%C3%BCy%C3%BCkt%C3%BCy%20Pasinler%20Erzurum"
+  },
+  "sosyal": [
+    { "ad": "Instagram", "url": "https://www.instagram.com/erpas.plastik25/", "kullanici": "@erpas.plastik25" }
+  ],
+  "satisModeli": ["Fabrikadan doğrudan satış", "Toptan satış", "Türkiye geneline gönderim", "İhracat", "Bayilik"]
+}
