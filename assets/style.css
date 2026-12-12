@@ -253,3 +253,9 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 @media (min-width: 900px) { .mobil-cubuk { display: none; } }
 
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* Hero altında hızlı çap seçimi */
+.cap-cipleri { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1.25rem; }
+.cap-cipleri a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border: 2px solid currentColor; border-radius: 999px; color: inherit; font-weight: 700; text-decoration: none; }
+.cap-cipleri a:hover { background: rgba(255,255,255,.12); }
+.cap-cipleri a:focus-visible { outline: var(--odak-koyu); outline-offset: 2px; }

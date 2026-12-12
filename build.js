@@ -343,6 +343,7 @@ sayfalar.push({
       <p class="slogan">${k(firma.slogan)}</p>
       <h1 id="h-ana">Fabrikadan Tarlaya Mandallı Yağmurlama Borusu</h1>
       <p class="giris">75, 90, 110 ve 125 mm halka mandallı boru ile 32–125 mm kangal boru, Pasinler'deki fabrikamızdan doğrudan. Türkiye'nin her yerine gönderiyoruz.</p>
+      <nav class="cap-cipleri" aria-label="Çap seçin">${mandallilar.map((u) => `<a href="${urunUrl(u)}">${k(u.cap)} mm</a>`).join("")}${kangallar.map((u) => `<a href="${urunUrl(u)}">Kangal</a>`).join("")}</nav>
       <div class="dugmeler">
         <a class="dugme dugme-ana" href="/iletisim/#teklif">Teklif Al</a>
         ${waDugme(WA_GENEL)}

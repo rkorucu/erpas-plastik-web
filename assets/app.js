@@ -170,8 +170,8 @@
     var wa = waNo ? "https://wa.me/" + waNo + "?text=" + encodeURIComponent(waMetni(form, liste)) : "";
     var key = form.getAttribute("data-key");
     var bot = form.querySelector('[name="botcheck"]');
+    if (bot && bot.checked) return; // bot: sessizce bırak, hiçbir yere gönderme
     if (!key) {
-      if (bot && bot.checked) return; // bot: sessizce bırak
       return durum(form, "wa", wa); // yalnız WhatsApp modu: "ulaştı" denmez
     }
     var veri = {};
