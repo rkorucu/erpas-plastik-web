@@ -5,10 +5,24 @@
   "faaliyet": "Tarımsal sulama boruları üretimi",
   "siteUrl": "https://rkorucu.github.io/erpas-plastik-web",
   "telefonlar": [
-    { "goster": "0531 827 77 53", "tel": "+905318277753", "kisi": "Recep Korucu", "not": "Sipariş ve WhatsApp" },
-    { "goster": "0541 425 77 62", "tel": "+905414257762", "kisi": "Suat Teper", "not": "" }
+    {
+      "goster": "0531 827 77 53",
+      "tel": "+905318277753",
+      "kisi": "Recep Korucu",
+      "not": "Sipariş ve WhatsApp"
+    },
+    {
+      "goster": "0541 425 77 62",
+      "tel": "+905414257762",
+      "kisi": "Suat Teper",
+      "not": ""
+    }
   ],
-  "whatsapp": { "etkin": true, "numara": "905318277753", "goster": "0531 827 77 53" },
+  "whatsapp": {
+    "etkin": true,
+    "numara": "905318277753",
+    "goster": "0531 827 77 53"
+  },
   "eposta": "",
   "adres": {
     "satir": "Büyüktüy, Küme Evler No.111",
@@ -20,10 +34,28 @@
     "haritaUrl": "https://www.google.com/maps/search/?api=1&query=ERPAS%20PLAST%C4%B0K%20B%C3%BCy%C3%BCkt%C3%BCy%20Pasinler%20Erzurum"
   },
   "sosyal": [
-    { "ad": "Instagram", "url": "https://www.instagram.com/erpas.plastik25/", "kullanici": "@erpas.plastik25" }
+    {
+      "ad": "Instagram",
+      "url": "https://www.instagram.com/erpas.plastik25/",
+      "kullanici": "@erpas.plastik25"
+    }
   ],
-  "satisModeli": ["Fabrikadan doğrudan satış", "Toptan satış", "Türkiye geneline gönderim", "İhracat", "Bayilik"],
-  "anasayfa": { "heroGorsel": "", "heroGorselAlt": "" },
-  "form": { "web3formsKey": "", "panelUrl": "https://app.web3forms.com/" },
-  "tema": { "renk": "#002252" }
+  "satisModeli": [
+    "Fabrikadan doğrudan satış",
+    "Toptan satış",
+    "Türkiye geneline gönderim",
+    "İhracat",
+    "Bayilik"
+  ],
+  "anasayfa": {
+    "heroGorsel": "",
+    "heroGorselAlt": ""
+  },
+  "form": {
+    "web3formsKey": "7bf2aa92-9549-4289-9ee7-0663b5a50acc",
+    "panelUrl": "https://app.web3forms.com/"
+  },
+  "tema": {
+    "renk": "#002252"
+  }
 }
