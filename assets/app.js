@@ -1,4 +1,4 @@
-// Erpas Plastik - menü, ürün galerisi ve formlar (teklif + bayilik)
+// Erpas Plastik - menü, slider, ürün galerisi ve formlar (teklif + bayilik)
 (function () {
   "use strict";
 
@@ -63,6 +63,105 @@
       pencere.addEventListener("click", function (e) { if (e.target === pencere) pencere.close(); }); // arka plana dokununca kapan
       pencere.addEventListener("close", function () { buyut.focus(); });
     }
+  });
+
+  // --- Ana sayfa slider'ı: sola kayan sonsuz döngü, 6 sn, durdur/oynat, noktalar, parmakla kaydırma ---
+  document.querySelectorAll("[data-slider]").forEach(function (kok) {
+    var slaytlar = [].slice.call(kok.querySelectorAll("[data-slayt]"));
+    if (slaytlar.length < 2) return;
+    var kutu = kok.querySelector(".slaytlar");
+    var kontrol = kok.querySelector("[data-kontrol]");
+    var durdurDugme = kok.querySelector("[data-durdur]");
+    var noktalar = [].slice.call(kok.querySelectorAll("[data-nokta]"));
+    var azHareket = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+    var SURE = 6000;
+    var aktif = 0, zamanlayici = null, oynuyor = !azHareket.matches;
+    var uzerinde = false, odakta = false;
+
+    kok.classList.add("js");
+    kutu.scrollLeft = 0;
+    kontrol.hidden = false;
+
+    function durumYaz() {
+      slaytlar.forEach(function (sl, i) {
+        var a = i === aktif;
+        if (a) { sl.removeAttribute("aria-hidden"); sl.inert = false; sl.removeAttribute("inert"); }
+        else { sl.setAttribute("aria-hidden", "true"); sl.inert = true; sl.setAttribute("inert", ""); }
+      });
+      noktalar.forEach(function (n, i) { if (i === aktif) n.setAttribute("aria-current", "true"); else n.removeAttribute("aria-current"); });
+      kok.classList.toggle("durdu", !oynuyor);
+      durdurDugme.setAttribute("aria-label", oynuyor ? "Durdur" : "Oynat");
+      kutu.setAttribute("aria-live", oynuyor ? "off" : "polite");
+      kok.setAttribute("data-aktif", String(aktif));
+    }
+
+    function git(hedef, yon) {
+      var n = slaytlar.length;
+      hedef = ((hedef % n) + n) % n;
+      if (hedef === aktif) return;
+      if (yon === undefined) yon = hedef > aktif ? 1 : -1;
+      var eski = slaytlar[aktif], yeni = slaytlar[hedef];
+      var img = yeni.querySelector("img");
+      if (img) img.loading = "eager";
+      var anim = !azHareket.matches;
+      slaytlar.forEach(function (sl) { sl.classList.remove("giden", "hareket"); sl.style.transform = ""; });
+      if (anim) {
+        // Gelen slayt yön tarafında başlar, ikisi birlikte kayar (ileri = sola)
+        yeni.style.transform = "translateX(" + (yon * 100) + "%)";
+        eski.classList.add("giden");
+        void yeni.offsetWidth;
+        eski.classList.add("hareket"); yeni.classList.add("hareket");
+        eski.style.transform = "translateX(" + (-yon * 100) + "%)";
+        yeni.style.transform = "translateX(0)";
+        var bitti = function () { eski.classList.remove("giden", "hareket"); eski.style.transform = ""; yeni.classList.remove("hareket"); };
+        setTimeout(bitti, 650);
+      }
+      eski.classList.remove("aktif");
+      yeni.classList.add("aktif");
+      kutu.scrollLeft = 0; // odak/kaydırma kutuyu yana itmesin
+      aktif = hedef;
+      durumYaz();
+      planla();
+    }
+
+    function planla() {
+      clearTimeout(zamanlayici);
+      zamanlayici = null;
+      if (oynuyor && !uzerinde && !odakta && !document.hidden) zamanlayici = setTimeout(function () { git(aktif + 1, 1); }, SURE);
+    }
+
+    kok.querySelector("[data-onceki]").addEventListener("click", function () { git(aktif - 1, -1); });
+    kok.querySelector("[data-sonraki]").addEventListener("click", function () { git(aktif + 1, 1); });
+    durdurDugme.addEventListener("click", function () { oynuyor = !oynuyor; durumYaz(); planla(); });
+    noktalar.forEach(function (n, i) { n.addEventListener("click", function () { git(i); }); });
+    // Yalnız gerçek fare üzerindeyken dur (dokunmatikte sahte mouseenter otomatik geçişi kilitlemesin)
+    kok.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") { uzerinde = true; planla(); } });
+    kok.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") { uzerinde = false; planla(); } });
+    kok.addEventListener("focusin", function () { odakta = true; planla(); });
+    kok.addEventListener("focusout", function (e) { if (!kok.contains(e.relatedTarget)) { odakta = false; planla(); } });
+    document.addEventListener("visibilitychange", planla);
+    var azDegisti = function () { if (azHareket.matches) { oynuyor = false; durumYaz(); } planla(); };
+    if (azHareket.addEventListener) azHareket.addEventListener("change", azDegisti);
+
+    // Parmakla (veya fareyle sürükleyerek) kaydırma: yatayda 40 px'ten fazla -> ileri/geri
+    var bas = null, kaydirdi = false;
+    kutu.addEventListener("pointerdown", function (e) { if (e.pointerType === "mouse" && e.button !== 0) return; bas = { x: e.clientX, y: e.clientY }; kaydirdi = false; });
+    kutu.addEventListener("pointerup", function (e) {
+      if (!bas) return;
+      var dx = e.clientX - bas.x, dy = e.clientY - bas.y;
+      bas = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { kaydirdi = true; git(aktif + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); }
+    });
+    kutu.addEventListener("pointercancel", function () { bas = null; });
+    kutu.addEventListener("click", function (e) { if (kaydirdi) { e.preventDefault(); kaydirdi = false; } }, true);
+    kutu.addEventListener("dragstart", function (e) { e.preventDefault(); });
+
+    // İlk slayt yüklendikten sonra diğer slayt görsellerini hazırla
+    window.addEventListener("load", function () { setTimeout(function () { slaytlar.forEach(function (sl) { var i = sl.querySelector("img"); if (i) i.loading = "eager"; }); }, 1500); });
+
+    durumYaz();
+    planla();
+    window.__erpasSlider = { git: git, aktif: function () { return aktif; }, oynuyor: function () { return oynuyor && !!zamanlayici; } };
   });
 
   // --- Formlar ---

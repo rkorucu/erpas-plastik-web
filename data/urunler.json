@@ -44,14 +44,15 @@
     "gorselTemsili": false,
     "galeri": [
       {
-        "dosya": "/assets/img/uploads/erpas-mandalli-boru-istif-1.jpg",
-        "alt": "ERPAS deposunda turuncu mandallı boru istifi"
+        "dosya": "/assets/img/uploads/erpas-mandal-yakin.jpg",
+        "alt": "Turuncu halka mandal yakın plan (ERPAS deposu)"
       },
       {
-        "dosya": "/assets/img/uploads/erpas-turuncu-mandallar.jpg",
-        "alt": "ERPAS deposunda turuncu halka mandallar ve siyah bağlantı parçaları"
+        "dosya": "/assets/img/uploads/erpas-mandalli-boru-istif-1.jpg",
+        "alt": "ERPAS deposunda turuncu mandallı boru istifi"
       }
-    ]
+    ],
+    "gorselEtiket": "Baskıdan doğrulandı"
   },
   {
     "slug": "mandalli-yagmurlama-borusu-90",
@@ -90,8 +91,8 @@
     "gorselTemsili": true,
     "galeri": [
       {
-        "dosya": "/assets/img/uploads/erpas-turuncu-mandallar.jpg",
-        "alt": "ERPAS deposunda turuncu halka mandallar ve siyah bağlantı parçaları"
+        "dosya": "/assets/img/uploads/erpas-mandal-yakin.jpg",
+        "alt": "Turuncu halka mandal yakın plan (ERPAS deposu)"
       },
       {
         "dosya": "/assets/img/uploads/erpas-boru-yuzey-yazi.jpg",
@@ -136,8 +137,8 @@
     "gorselTemsili": true,
     "galeri": [
       {
-        "dosya": "/assets/img/uploads/erpas-turuncu-mandallar.jpg",
-        "alt": "ERPAS deposunda turuncu halka mandallar ve siyah bağlantı parçaları"
+        "dosya": "/assets/img/uploads/erpas-mandal-yakin.jpg",
+        "alt": "Turuncu halka mandal yakın plan (ERPAS deposu)"
       },
       {
         "dosya": "/assets/img/uploads/erpas-boru-yuzey-yazi.jpg",
@@ -182,8 +183,8 @@
     "gorselTemsili": true,
     "galeri": [
       {
-        "dosya": "/assets/img/uploads/erpas-turuncu-mandallar.jpg",
-        "alt": "ERPAS deposunda turuncu halka mandallar ve siyah bağlantı parçaları"
+        "dosya": "/assets/img/uploads/erpas-mandal-yakin.jpg",
+        "alt": "Turuncu halka mandal yakın plan (ERPAS deposu)"
       },
       {
         "dosya": "/assets/img/uploads/erpas-boru-yuzey-yazi.jpg",

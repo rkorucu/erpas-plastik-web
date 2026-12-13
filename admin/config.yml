@@ -69,6 +69,7 @@ collections:
                   - { name: deger, label: Değer, widget: string }
               - { name: gorsel, label: Fotoğraf, widget: image, required: false, hint: "Bu çapın gerçek fotoğrafı. Boşsa 'Temsili çizim' gösterilir. Yapay zekâ görseli veya afiş yüklemeyin." }
               - { name: gorselAlt, label: "Fotoğraf açıklaması (alt metin)", widget: string, required: false, hint: "Ör. 110 mm mandallı boru ucu ve turuncu mandal" }
+              - { name: gorselEtiket, label: "Fotoğraf etiketi (doğrulanmış)", widget: string, required: false, hint: "Fotoğraf bu çapı gerçekten gösteriyorsa kısa not, ör. 'Baskıdan doğrulandı'. Temsili fotoğrafta boş bırakın." }
               - { name: gorselTemsili, label: "Fotoğraf temsili (bu çapa özel değil)", widget: boolean, default: false, required: false, hint: "Açıksa fotoğrafın üstünde 'Temsili görsel' yazar. Bu çapın kendi fotoğrafını yükleyince kapatın." }
               - name: galeri
                 label: "Ek fotoğraflar (galeri)"
@@ -153,4 +154,4 @@ collections:
             label: Tema
             widget: object
             fields:
-              - { name: renk, label: "Tarayıcı çubuğu rengi", widget: color, required: false, default: "#002252" }
+              - { name: renk, label: "Tarayıcı çubuğu rengi", widget: color, required: false, default: "#3263A5" }

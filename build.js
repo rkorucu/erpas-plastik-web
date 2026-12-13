@@ -22,7 +22,7 @@ const anaTel = telefonlar[0];
 const formKey = s(firma.form?.web3formsKey) || null; // boşsa null: formlar WhatsApp moduna düşer
 const yolTarifi = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(s(firma.adres?.hedef) || `${firma.adBuyuk}, ${firma.adres?.satir}, ${firma.adres?.ilce}/${firma.adres?.il}`)}`;
 const haritaGomme = `https://maps.google.com/maps?q=${encodeURIComponent(s(firma.adres?.hedef))}&z=14&output=embed`;
-const temaRenk = /^#[0-9a-fA-F]{3,8}$/.test(s(firma.tema?.renk)) ? s(firma.tema.renk) : "#002252";
+const temaRenk = /^#[0-9a-fA-F]{3,8}$/.test(s(firma.tema?.renk)) ? s(firma.tema.renk) : "#3263A5";
 const siteUrl = s(firma.siteUrl).replace(/\/$/, "");
 const WA_GENEL = "Merhaba Erpas Plastik, bilgi almak istiyorum.";
 
@@ -115,7 +115,11 @@ function urunFotolari(u) {
 // Ana görsel: gerçek foto ya da çizim (+ "Temsili çizim"/"Temsili görsel" notu)
 function anaGorsel(u) {
   const f = urunFotolari(u)[0];
-  if (f) return { ...f, not: f.temsili ? "Temsili görsel" : "", uzunNot: f.temsili ? TEMSILI_GORSEL_NOT : "" };
+  if (f) {
+    // Temsili fotoğrafta "Temsili görsel"; çapı doğrulanmış fotoğrafta (ör. baskısı okunan 75 mm) panelden girilen etiket
+    const etiket = f.temsili ? "Temsili görsel" : (f.dosya === gorselYolu(u.gorsel) ? s(u.gorselEtiket) : "");
+    return { ...f, not: etiket, uzunNot: f.temsili ? TEMSILI_GORSEL_NOT : "" };
+  }
   const c = CIZIM[u.aile];
   return { dosya: c.dosya, alt: c.alt, cizim: true, not: "Temsili çizim", uzunNot: "Temsili çizim" };
 }
@@ -144,9 +148,9 @@ const waDugme = (metin, etiket = "WhatsApp'tan Yaz", sinif = "dugme dugme-wa") =
 const araDugme = (t = anaTel, sinif = "dugme dugme-ikincil", etiket = "") => etiket
   ? `<a class="${sinif}" href="tel:${k(t.tel)}">${ikon.tel}${k(etiket)}<span class="gizli">: ${k(t.goster)}</span></a>`
   : `<a class="${sinif}" href="tel:${k(t.tel)}">${ikon.tel}Ara: ${k(t.goster)}</a>`;
-const yolTarifiDugme = (sinif = "dugme dugme-ikincil") => disLink(yolTarifi, `${ikon.harita}Yol Tarifi`, ` class="${sinif}"`);
+const yolTarifiDugme = (sinif = "dugme dugme-ikincil") => disLink(yolTarifi, `${ikon.harita}Yol Tarifi Al`, ` class="${sinif}"`);
 
-function sayfa({ yol, baslik, aciklama, govde, aktif, jsonld, teklifHedef = "/iletisim/#teklif", ogGorsel, noindex, waMetin = WA_GENEL }) {
+function sayfa({ onYukle, yol, baslik, aciklama, govde, aktif, jsonld, teklifHedef = "/iletisim/#teklif", ogGorsel, noindex, waMetin = WA_GENEL }) {
   const menu = MENU.map((m) => `<li><a href="${m.url}"${m.url === aktif ? ' aria-current="page"' : ""}>${m.ad}</a></li>`).join("");
   const kanonik = siteUrl && !noindex ? `<link rel="canonical" href="${k(siteUrl + yol)}">` : "";
   const og = siteUrl + (ogGorsel || "/assets/img/logo.jpg");
@@ -166,9 +170,12 @@ ${kanonik}
 <meta property="og:description" content="${k(aciklama)}">
 ${siteUrl ? `<meta property="og:image" content="${k(og)}">` : ""}
 <meta name="theme-color" content="${temaRenk}">
-<link rel="icon" href="/assets/img/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="/assets/img/logo-yuvarlak-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="/assets/img/logo-yuvarlak-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/barlow-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/style.css">
+${onYukle || ""}
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, "\\u003c")}</script>` : ""}
 </head>
 <body>
@@ -179,7 +186,8 @@ ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(
       <img src="/assets/img/logo-96.jpg" alt="" width="44" height="44">
       <span><strong>${k(firma.adBuyuk)}</strong><span>${k(firma.slogan)}</span></span>
     </a>
-    <button class="menu-dugme" type="button" aria-expanded="false" aria-controls="ana-menu"><span class="cizgiler" aria-hidden="true"></span>Menü</button>
+    <a class="baslik-ara" href="tel:${k(anaTel.tel)}">${ikon.tel}<span class="ara-kisa">Ara</span><span class="ara-uzun"><span class="gizli">Ara: </span>${k(anaTel.goster)}</span></a>
+    <button class="menu-dugme" type="button" aria-expanded="false" aria-controls="ana-menu"><span class="cizgiler" aria-hidden="true"></span><span class="menu-yazi">Menü</span></button>
     <nav id="ana-menu" class="ana-menu" aria-label="Ana menü">
       <ul>${menu}<li class="menu-teklif"><a class="dugme dugme-ana" href="${teklifHedef}">Teklif Al</a></li></ul>
     </nav>
@@ -196,7 +204,7 @@ ${govde}
         <p>${k(firma.faaliyet)}. Fabrika: ${k(firma.adres.ilce)} / ${k(firma.adres.il)}.</p>
         <p>${k(firma.adres.satir)}, ${k(firma.adres.postaKodu)} ${k(firma.adres.ilce)}/${k(firma.adres.il)}</p>
         <p>Türkiye geneline gönderim · Doğu Anadolu'da bayilik</p>
-        <p>${disLink(yolTarifi, "Yol Tarifi")}</p>
+        <p>${disLink(yolTarifi, "Yol Tarifi Al")}</p>
       </div>
       <div>
         <h2>Sayfalar</h2>
@@ -375,7 +383,65 @@ const yol = (...parcalar) => `<nav class="yol kap" aria-label="Sayfa yolu"><ol><
 
 // --- Sayfalar ---
 const sayfalar = [];
-const heroG = gorselYolu(firma.anasayfa?.heroGorsel);
+
+// Ana sayfa slider'ı (brif 13 / görsel teslim 12): ERPAS'ın kendi fotoğrafları, doğrulanmış metinler
+const SLAYTLAR = [
+  {
+    dosya: "slide-1-mandalli-borular",
+    alt: "ERPAS deposunda bağlanmış, uçları turuncu mandallı yağmurlama borusu demetleri",
+    baslik: "Mandallı yağmurlama boruları",
+    metin: "75, 90, 110 ve 125 mm. Fabrikadan doğrudan satış, Türkiye geneline gönderim.",
+    ikinci: `<a class="dugme dugme-saydam" href="#urunler">Ürünleri İncele</a>`,
+  },
+  {
+    dosya: "slide-2-pasinler-fabrika",
+    alt: "ERPAS Plastik'in Erzurum Pasinler'deki fabrika binası",
+    baslik: "Pasinler'de üretiyoruz",
+    metin: "Borularımız Erzurum Pasinler'deki fabrikamızda üretilir.",
+    ikinci: disLink(yolTarifi, "Yol Tarifi Al", ' class="dugme dugme-saydam"'),
+  },
+  {
+    dosya: "slide-3-turkiye-geneli-sevkiyat",
+    alt: "ERPAS deposunda sevkiyata hazır mandallı yağmurlama boruları",
+    baslik: "Türkiye geneline gönderim",
+    metin: "Toptan siparişlerinizi fabrikadan Türkiye geneline gönderiyoruz.",
+    ikinci: `<a class="dugme dugme-saydam" href="/bayilik/">Bayilik Başvurusu</a>`,
+  },
+];
+const sliderYol = (d, boy) => `/assets/img/slider/${d}-${boy}.jpg`;
+const sliderBlok = `<section class="slider" role="region" aria-roledescription="carousel" aria-label="ERPAS Plastik tanıtım" data-slider>
+  <div class="slaytlar" id="slaytlar" aria-live="off">
+    ${SLAYTLAR.map((sl, i) => `<div class="slayt${i === 0 ? " aktif" : ""}" role="group" aria-roledescription="slide" aria-label="${i + 1} / ${SLAYTLAR.length}" id="slayt-${i + 1}" data-slayt>
+      <picture>
+        <source media="(min-width: 768px)" srcset="${sliderYol(sl.dosya, "1600x900")}" width="1600" height="900">
+        <img src="${sliderYol(sl.dosya, "900x1200")}" alt="${k(sl.alt)}" width="900" height="1200"${i === 0 ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">
+      </picture>
+      <div class="slayt-metin">
+        <div class="kap">
+          <p class="slayt-rozet">Pasinler / Erzurum üretimi</p>
+          <${i === 0 ? "h1" : "h2"} class="slayt-baslik"${i === 0 ? ' id="h-ana"' : ""}>${k(sl.baslik)}</${i === 0 ? "h1" : "h2"}>
+          <p class="slayt-alt">${k(sl.metin)}</p>
+          <div class="slayt-dugmeler"><a class="dugme dugme-ana" href="/iletisim/#teklif">Teklif Al</a>${sl.ikinci}</div>
+        </div>
+      </div>
+    </div>`).join("\n    ")}
+  </div>
+  <div class="slider-kontrol" data-kontrol hidden>
+    <div class="kap">
+      <button type="button" class="slider-dugme" data-onceki aria-controls="slaytlar" aria-label="Önceki slayt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button type="button" class="slider-dugme" data-durdur aria-controls="slaytlar" aria-label="Durdur"><svg class="ik-durdur" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h3v14H8zM13 5h3v14h-3z" fill="currentColor"/></svg><svg class="ik-oynat" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg></button>
+      <button type="button" class="slider-dugme" data-sonraki aria-controls="slaytlar" aria-label="Sonraki slayt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="noktalar">${SLAYTLAR.map((sl, i) => `<button type="button" class="nokta" data-nokta="${i}" aria-controls="slaytlar" aria-label="${i + 1}. slayt: ${k(sl.baslik)}"${i === 0 ? ' aria-current="true"' : ""}></button>`).join("")}</div>
+    </div>
+  </div>
+</section>`;
+
+const FABRIKA_FOTO = [
+  { dosya: "/assets/img/uploads/erpas-fabrika-dis-cephe.jpg", alt: "ERPAS Plastik'in Pasinler'deki fabrika binası", not: "Pasinler'deki fabrikamız" },
+  { dosya: "/assets/img/uploads/erpas-depo-mandalli-borular.jpg", alt: "ERPAS deposunda turuncu mandallı yağmurlama boruları", not: "Depoda mandallı borular" },
+  { dosya: "/assets/img/uploads/erpas-mandal-yakin.jpg", alt: "Turuncu halka mandal yakın plan (ERPAS deposu)", not: "Turuncu halka mandallar" },
+  { dosya: "/assets/img/uploads/erpas-kangal-boru.jpg", alt: "ERPAS deposunda rulo halinde kangal borular", not: "Kangal borular" },
+];
 
 sayfalar.push({
   yol: "/",
@@ -383,74 +449,52 @@ sayfalar.push({
   baslik: "Erpas Plastik | Mandallı Yağmurlama Borusu Üreticisi, Pasinler Erzurum",
   aciklama: "Fabrikadan tarlaya mandallı yağmurlama borusu: 75, 90, 110, 125 mm halka mandallı boru ve 32–125 mm kangal boru. Pasinler/Erzurum'dan Türkiye geneline gönderim.",
   jsonld: organizasyonLd(),
+  ogGorsel: sliderYol(SLAYTLAR[0].dosya, "1600x900"),
+  onYukle: `<link rel="preload" as="image" href="${sliderYol(SLAYTLAR[0].dosya, "900x1200")}" media="(max-width: 767px)" fetchpriority="high">
+<link rel="preload" as="image" href="${sliderYol(SLAYTLAR[0].dosya, "1600x900")}" media="(min-width: 768px)" fetchpriority="high">`,
   govde: `
-<section class="kahraman koyu-alan" aria-labelledby="h-ana">
+${sliderBlok}
+<section id="urunler" class="bolum bolum-gok" aria-labelledby="h-urunler">
   <div class="kap">
-    <div>
-      <p class="slogan">${k(firma.slogan)}</p>
-      <h1 id="h-ana">Fabrikadan Tarlaya Mandallı Yağmurlama Borusu</h1>
-      <p class="giris">75, 90, 110 ve 125 mm halka mandallı boru ile 32–125 mm kangal boru, Pasinler'deki fabrikamızdan doğrudan. Türkiye'nin her yerine gönderiyoruz.</p>
-      <nav class="cap-cipleri" aria-label="Çap seçin">${mandallilar.map((u) => `<a href="${urunUrl(u)}">${k(u.cap)} mm</a>`).join("")}${kangallar.map((u) => `<a href="${urunUrl(u)}">Kangal</a>`).join("")}</nav>
-      <div class="dugmeler">
-        <a class="dugme dugme-ana" href="/iletisim/#teklif">Teklif Al</a>
-        ${waDugme(WA_GENEL)}
-      </div>
-      <p class="kahraman-tel">${ikon.tel}<a href="tel:${k(anaTel.tel)}">${k(anaTel.goster)}</a></p>
-    </div>
-    <div class="kahraman-gorsel">
-      ${heroG
-        ? `<figure class="gorsel"><img src="${k(heroG)}" alt="${k(s(firma.anasayfa.heroGorselAlt) || "Erpas Plastik fabrikasında mandallı borular")}" width="480" height="300"></figure>`
-        : `<figure class="gorsel"><img src="${CIZIM.mandalli.dosya}" alt="${k(CIZIM.mandalli.alt)}" width="480" height="300"><figcaption class="gorsel-not">Temsili çizim</figcaption></figure>`}
-    </div>
+    <h2 id="h-urunler">Ölçünüzü seçin</h2>
+    <p class="bolum-giris">Halka mandallı yağmurlama borusu, ${mandallilar.length} ölçü. Ürünü inceleyin, teklif isteyin.</p>
+    <div class="izgara izgara-kart izgara-olcu">${mandallilar.map((u) => urunKarti(u, { idli: true })).join("")}</div>
+    ${kangallar.length ? `<div class="izgara izgara-kart izgara-kangal">${kangallar.map((u) => urunKarti(u, { idli: true })).join("")}</div>` : ""}
+    <div class="dugmeler"><a class="dugme dugme-ikincil" href="/urunler/">Tüm ürünler</a></div>
   </div>
 </section>
-<section class="guven" aria-label="Neden Erpas">
+<section class="bolum bolum-yesil" aria-labelledby="h-nasil">
   <div class="kap">
-    <ul class="guven-liste">
-      <li><span class="ikon" aria-hidden="true">1</span><span>Fabrikadan doğrudan satış, aracısız</span></li>
-      <li><span class="ikon" aria-hidden="true">2</span><span>4 çap: 75 · 90 · 110 · 125 mm</span></li>
-      <li><span class="ikon" aria-hidden="true">3</span><span>Türkiye geneline gönderim, Doğu Anadolu'da bayilik</span></li>
-    </ul>
-    <p class="fabrika-not">Fabrika: ${k(firma.adres.ilce)} / ${k(firma.adres.il)}</p>
-  </div>
-</section>
-<section class="bolum" aria-labelledby="h-urunler">
-  <div class="kap">
-    <h2 id="h-urunler">Çapınızı seçin</h2>
-    <p>Halka mandallı yağmurlama borusu dört çapta, kangal boru 32–125 mm aralığında. Ürünü inceleyin ya da o çap için hemen teklif alın.</p>
-    <div class="izgara izgara-kart">${urunler.map((u) => urunKarti(u, { idli: true })).join("")}</div>
-  </div>
-</section>
-<section class="bolum bolum-alt" aria-labelledby="h-nasil">
-  <div class="kap">
-    <h2 id="h-nasil">Nasıl sipariş verilir?</h2>
+    <h2 id="h-nasil">Fabrikadan doğrudan satış</h2>
+    <p class="bolum-giris">Aracı yok, 3 adımda teklif.</p>
     <ol class="adimlar">
-      <li><h3>Çapı seçin</h3><p>75, 90, 110, 125 mm mandallı boru ya da kangal boru.</p></li>
-      <li><h3>Miktar ve ili yazın</h3><p>Kaç adet ya da metre lazım, nereye gönderilecek?</p></li>
-      <li><h3>Sizi arayalım</h3><p>Fiyatı ve sevkiyatı telefonda netleştirelim.</p></li>
+      <li><h3>Ölçüyü seçin</h3><p>75, 90, 110 veya 125 mm mandallı boru ya da kangal boru.</p></li>
+      <li><h3>Teklif isteyin</h3><p>Formda miktarı ve ili yazın, sizi telefonla arayalım.</p></li>
+      <li><h3>Fabrikadan teslim veya sevkiyat</h3><p>Pasinler'deki fabrikadan teslim alın ya da Türkiye geneline gönderelim.</p></li>
     </ol>
-    <div class="dugmeler"><a class="dugme dugme-ana" href="/iletisim/#teklif">Teklif Al</a>${waDugme(WA_GENEL)}</div>
+    <div class="dugmeler dugmeler-dikey"><a class="dugme dugme-ana" href="/iletisim/#teklif">Teklif Al</a>${waDugme(WA_GENEL, "WhatsApp ile yazın")}</div>
   </div>
 </section>
 <section class="bolum" aria-labelledby="h-fabrika">
-  <div class="kap dar">
-    <h2 id="h-fabrika">Pasinler'deki fabrikamız</h2>
-    <p>Erpas Plastik, Erzurum'un Pasinler ilçesine bağlı Büyüktüy'deki tesisinde tarımsal sulama boruları üretir. Ürettiğimiz boruyu çiftçiye, bayiye ve toplu alım yapan firmalara fabrikadan doğrudan satıyoruz.</p>
-    <p><a href="/hakkimizda/">Hakkımızda daha fazlası</a></p>
+  <div class="kap">
+    <h2 id="h-fabrika">Fabrika ve sevkiyat</h2>
+    <p class="bolum-giris">Borularımız Erzurum Pasinler'deki fabrikamızda üretilir. Çiftçiye, bayiye ve toplu alım yapan firmalara fabrikadan doğrudan satıyor, siparişleri Türkiye geneline gönderiyoruz.</p>
+    <div class="foto-izgara">${FABRIKA_FOTO.map((f) => `<figure class="foto"><img src="${k(f.dosya)}" alt="${k(f.alt)}" width="480" height="360" loading="lazy"><figcaption>${k(f.not)}</figcaption></figure>`).join("")}</div>
+    <p>Güncel fiyat için <a href="/iletisim/#teklif">teklif isteyin</a>. <a href="/hakkimizda/">Hakkımızda daha fazlası</a></p>
   </div>
 </section>
-<section class="bant koyu-alan" aria-labelledby="h-bayilik-bant">
+<section class="bant bant-yesil koyu-alan" aria-labelledby="h-bayilik-bant">
   <div class="kap">
     <div>
-      <h2 id="h-bayilik-bant">Doğu Anadolu'da bayi arıyoruz</h2>
-      <p>Zirai malzeme bayisi, tesisatçı ya da kooperatifseniz fabrika fiyatıyla çalışalım.</p>
+      <h2 id="h-bayilik-bant">Doğu Anadolu'da bayimiz olun</h2>
+      <p>Zirai malzeme bayisi, tesisatçı ya da kooperatifseniz ERPAS borularını fabrikadan alıp bölgenizde satın.</p>
     </div>
-    <a class="dugme dugme-ana" href="/bayilik/">Bayilik Başvurusu Yap</a>
+    <a class="dugme dugme-ana" href="/bayilik/">Bayilik Başvurusu</a>
   </div>
 </section>
 <section class="bolum" aria-labelledby="h-iletisim">
   <div class="kap">
-    <h2 id="h-iletisim">İletişim</h2>
+    <h2 id="h-iletisim">İletişim ve yol tarifi</h2>
     ${iletisimBlok}
   </div>
 </section>`,
@@ -566,18 +610,18 @@ ${yol(["Ürünler", "/urunler/"], [u.kisaAd || u.ad, urunUrl(u)])}
           ${araDugme(anaTel, "dugme dugme-ikincil", "Ara")}
         </div>
       </div>
+    ${teknik.length ? `<section class="bolum-ic teknik-bolum" aria-labelledby="h-teknik">
+        <h2 id="h-teknik">Teknik Özellikler</h2>
+        <div class="tablo-sarici"><table class="teknik-tablo">
+          <caption class="gizli">${k(u.ad)} teknik bilgileri</caption>
+          <tbody>${teknik.map((o) => `<tr><th scope="row">${k(o.ad)}</th><td>${k(o.deger)}</td></tr>`).join("")}</tbody>
+        </table></div>
+        ${s(u.teknikNot) ? `<div class="bilgi-kutu"><p>${k(u.teknikNot)}</p></div>` : ""}
+      </section>` : ""}
       ${kardesler.length > 1 ? `<p class="kucuk-baslik">Diğer çaplar:</p><ul class="cip-liste">${kardesler.map((x) => (x.slug === u.slug ? `<li><span class="cip cip-aktif" aria-current="page">${k(x.cap)} mm</span></li>` : `<li><a class="cip" href="${urunUrl(x)}">${k(x.cap)} mm</a></li>`)).join("")}</ul>` : ""}
     </div>
   </div>
   <div class="urun-detay">
-    ${teknik.length ? `<section class="bolum-ic" aria-labelledby="h-teknik">
-      <h2 id="h-teknik">Teknik bilgiler</h2>
-      <div class="tablo-sarici"><table class="teknik-tablo">
-        <caption class="gizli">${k(u.ad)} teknik bilgileri</caption>
-        <tbody>${teknik.map((o) => `<tr><th scope="row">${k(o.ad)}</th><td>${k(o.deger)}</td></tr>`).join("")}</tbody>
-      </table></div>
-      ${s(u.teknikNot) ? `<div class="bilgi-kutu"><p>${k(u.teknikNot)}</p></div>` : ""}
-    </section>` : ""}
     <section class="bolum-ic" aria-labelledby="h-hakkinda">
       <h2 id="h-hakkinda">Ürün hakkında</h2>
       <p>${k(u.aciklama)}</p>
@@ -720,7 +764,7 @@ const YONLENDIRMELER = [{ yol: "/urunler/mandalli-yagmurlama-borusu/", hedef: "/
 
 // --- Yazma ---
 fs.rmSync(CIKTI, { recursive: true, force: true });
-const tabanla = (html) => (BASE ? html.replace(/(href|src)="\/(?!\/)/g, `$1="${BASE}/`) : html);
+const tabanla = (html) => (BASE ? html.replace(/(href|src|srcset)="\/(?!\/)/g, `$1="${BASE}/`) : html);
 for (const sf of sayfalar) {
   const hedef = sf.dosya ? path.join(CIKTI, sf.dosya) : path.join(CIKTI, sf.yol, "index.html");
   fs.mkdirSync(path.dirname(hedef), { recursive: true });

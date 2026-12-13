@@ -120,9 +120,9 @@ function kapsam(veri, alanlar, yol, eksik, tip) {
     const p = await ctx.newPage();
     await p.goto(U("/"));
     const kart = p.locator(`#kart-${u75.slug}`);
-    const k = await kart.evaluate(async (e) => { const i = e.querySelector("img"); i.loading = "eager"; if (!i.complete) await new Promise((r) => { i.onload = i.onerror = r; setTimeout(r, 3000); }); return { src: i.getAttribute("src"), w: i.naturalWidth, alt: i.alt, not: !!e.querySelector("figcaption"), metin: e.innerText }; });
+    const k = await kart.evaluate(async (e) => { const i = e.querySelector("img"); i.loading = "eager"; if (!i.complete) await new Promise((r) => { i.onload = i.onerror = r; setTimeout(r, 3000); }); return { src: i.getAttribute("src"), w: i.naturalWidth, alt: i.alt, not: (e.querySelector("figcaption") || {}).textContent || "", metin: e.innerText }; });
     ok(k.src === `${BASE}/assets/img/uploads/test-75mm.jpg` && k.w > 0, "Benzetim: ana sayfa 75 mm kartında yüklenen fotoğraf (taban yolu eklenmiş) görünüyor", JSON.stringify(k).slice(0, 200));
-    ok(k.alt === "TEST 75 mm boru fotoğrafı" && !k.not, "Benzetim: alt metin panelden, gerçek fotoğrafta 'Temsili çizim' yok");
+    ok(k.alt === "TEST 75 mm boru fotoğrafı" && !/Temsili/.test(k.not), "Benzetim: alt metin panelden, gerçek fotoğrafta 'Temsili çizim/görsel' yok", k.not);
     ok((await p.locator(`#kart-${u75.slug} .kart-baslik`).textContent()) === u75.ad, "Benzetim: ana sayfa kartında ürün adı panel verisinden");
     ok((await p.locator(".izgara-kart .kart .cap-rozet", { hasText: /^125 mm$/ }).count()) === 0, "Benzetim: yayinda=false yapılan 125 mm ana sayfadan kalktı");
     await p.goto(U(`/urunler/${u75.slug}/`));
@@ -136,7 +136,7 @@ function kapsam(veri, alanlar, yol, eksik, tip) {
     const sonra = await p.evaluate(() => ({ src: document.querySelector("[data-ana-gorsel]").getAttribute("src"), alt: document.querySelector("[data-ana-gorsel]").alt, aktif: [...document.querySelectorAll("[data-kucuk]")].map((b) => b.getAttribute("aria-current")), buyut: document.querySelector("[data-buyut]").getAttribute("href") }));
     ok(sonra.src.endsWith("test-75mm-mandal.png") && sonra.alt === "TEST 75 mm mandal yakın çekim" && JSON.stringify(sonra.aktif) === '[null,"true"]' && sonra.buyut.endsWith("test-75mm-mandal.png"), "Benzetim: 2. küçük resme dokununca ana fotoğraf, alt metin, Büyüt hedefi ve aria-current değişiyor", JSON.stringify(sonra));
     const kenar = await p.$$eval("[data-kucuk]", (bs) => bs.map((b) => getComputedStyle(b).borderTopWidth + " " + getComputedStyle(b).borderTopColor));
-    ok(kenar[1] === "3px rgb(31, 78, 140)" && kenar[0] === "1px rgb(201, 211, 224)", "Benzetim: aktif küçük resim 3px #1F4E8C, pasif 1px #C9D3E0", JSON.stringify(kenar));
+    ok(kenar[1] === "3px rgb(43, 87, 151)" && kenar[0] === "1px rgb(201, 211, 224)", "Benzetim: aktif küçük resim 3px #2B5797, pasif 1px #C9D3E0", JSON.stringify(kenar));
     const dolu = await p.evaluate(() => ({ video: document.querySelector("#h-video ~ .video-kap iframe")?.getAttribute("src"), kod: document.querySelector(".urun-kodu")?.textContent.trim(), tabloKod: [...document.querySelectorAll(".teknik-tablo tr")].some((r) => r.textContent.includes("TEST-75")), ek: [...document.querySelectorAll("#h-ek ~ ul li")].map((l) => l.textContent), wa: decodeURIComponent(document.querySelector(".urun-cta .dugme-wa").getAttribute("href").split("text=")[1]) }));
     ok(dolu.video === "https://www.youtube-nocookie.com/embed/abcdefghijk" && dolu.kod === "Ürün kodu: TEST-75" && dolu.tabloKod && JSON.stringify(dolu.ek) === '["TEST conta"]', "Benzetim: video (YouTube gizli mod), ürün kodu ve ek parçalar yalnız doluyken görünüyor", JSON.stringify(dolu));
     ok(dolu.wa === "Merhaba, 75 mm mandallı yağmurlama borusu (75'lik) için fiyat istiyorum. Miktar: ___ adet. İl: ___ Ürün kodu: TEST-75", "Benzetim: WhatsApp metninin sonunda 'Ürün kodu: TEST-75'", dolu.wa);

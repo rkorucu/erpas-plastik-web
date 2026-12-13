@@ -39,7 +39,7 @@ function bagla(html) {
 
 const TIP = { svg: "image/svg+xml", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp" };
 const veriUrl = (dosya) => `data:${TIP[dosya.split(".").pop().toLowerCase()]};base64,` + fs.readFileSync(path.join(D, "assets", dosya)).toString("base64");
-const gorselGom = (html) => html.replace(/(src|href)="\/assets\/(img\/[^"]+\.(?:svg|png|jpe?g|webp))"/g, (m, a, f) => `${a}="${veriUrl(f)}"`);
+const gorselGom = (html) => html.replace(/(src|href|srcset)="\/assets\/(img\/[^"]+\.(?:svg|png|jpe?g|webp))"/g, (m, a, f) => `${a}="${veriUrl(f)}"`);
 
 const ilk = oku("index.html");
 const bolumler = SAYFALAR.map((s) => {
