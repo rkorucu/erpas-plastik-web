@@ -407,7 +407,9 @@ async function inceleAkisi(b) {
     const beklenen = (u.ozellikler || []).filter((o) => o.ad && o.deger).map((o) => [o.ad, o.deger]);
     ok(JSON.stringify(tablo) === JSON.stringify(beklenen), `${u.slug}: teknik tablo yalnız doğrulanmış ${beklenen.length} satır`, JSON.stringify(tablo));
     const bos = await p.evaluate(() => ({ video: !!document.querySelector("#h-video, video, iframe[src*=youtube]"), kod: !!document.querySelector(".urun-kodu"), ek: !!document.querySelector("#h-ek"), kucuk: document.querySelectorAll("[data-kucuk]").length }));
-    ok(!bos.video && !bos.kod && !bos.ek && bos.kucuk === 0, `${u.slug}: video/ürün kodu/ek parçalar boş -> blok yok; tek görselde küçük resim şeridi yok`, JSON.stringify(bos));
+    const fotoSayisi = new Set([u.gorsel, ...(u.galeri || []).map((g) => g.dosya)].filter(Boolean)).size;
+    const beklenenKucuk = fotoSayisi >= 2 ? fotoSayisi : 0;
+    ok(!bos.video && !bos.kod && !bos.ek && bos.kucuk === beklenenKucuk, `${u.slug}: video/ürün kodu/ek parçalar boş -> blok yok; küçük resim şeridi ${beklenenKucuk} (fotoğraf sayısı ${fotoSayisi})`, JSON.stringify(bos));
     // Diğer ölçüler: kendisi hariç tüm ürünler, her biri kendi sayfasına İncele
     const diger = await p.$$eval("#h-diger ~ .izgara-kart .dugme-incele", (as) => as.map((a) => a.getAttribute("href")));
     const bekD = urunler.filter((x) => x.slug !== u.slug).map((x) => `${BASE}/urunler/${x.slug}/`);

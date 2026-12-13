@@ -26,13 +26,32 @@
       {
         "ad": "Bağlantı",
         "deger": "Halka mandallı"
+      },
+      {
+        "ad": "Basınç sınıfı",
+        "deger": "6 atü (boru üzerindeki baskıdan)"
+      },
+      {
+        "ad": "Boru boyu",
+        "deger": "5 m (boru üzerindeki baskıdan)"
       }
     ],
-    "gorsel": "",
-    "gorselAlt": "",
-    "teknikNot": "Basınç sınıfı, boru boyu ve et kalınlığı teyit edildikten sonra eklenecek. Bu bilgiler için bizi arayın ya da teklif isteyin.",
+    "gorsel": "/assets/img/uploads/erpas-boru-yuzey-yazi.jpg",
+    "gorselAlt": "ERPAS 75 mm borunun üzerindeki baskı: ERPAS PLASTİK Ø75 6 ATÜ 5 METRE, Made in Erzurum Türkiye",
+    "teknikNot": "Et kalınlığı teyit edildikten sonra eklenecek. Ayrıntı için bizi arayın ya da teklif isteyin.",
     "seoBaslik": "75 mm Mandallı Yağmurlama Borusu (75'lik) | Erpas Plastik",
-    "seoAciklama": "Erzurum Pasinler'de üretilen 75 mm (75'lik) halka mandallı yağmurlama borusu. Fabrikadan satış, Türkiye geneline gönderim. Bu çap için teklif alın."
+    "seoAciklama": "Erzurum Pasinler'de üretilen 75 mm (75'lik) halka mandallı yağmurlama borusu. Fabrikadan satış, Türkiye geneline gönderim. Bu çap için teklif alın.",
+    "gorselTemsili": false,
+    "galeri": [
+      {
+        "dosya": "/assets/img/uploads/erpas-mandalli-boru-istif-1.jpg",
+        "alt": "ERPAS deposunda turuncu mandallı boru istifi"
+      },
+      {
+        "dosya": "/assets/img/uploads/erpas-turuncu-mandallar.jpg",
+        "alt": "ERPAS deposunda turuncu halka mandallar ve siyah bağlantı parçaları"
+      }
+    ]
   },
   {
     "slug": "mandalli-yagmurlama-borusu-90",
@@ -63,11 +82,22 @@
         "deger": "Halka mandallı"
       }
     ],
-    "gorsel": "",
-    "gorselAlt": "",
+    "gorsel": "/assets/img/uploads/erpas-mandalli-boru-istif-3.jpg",
+    "gorselAlt": "ERPAS deposunda bağlanmış turuncu mandallı boru demetleri",
     "teknikNot": "Basınç sınıfı, boru boyu ve et kalınlığı teyit edildikten sonra eklenecek. Bu bilgiler için bizi arayın ya da teklif isteyin.",
     "seoBaslik": "90 mm Mandallı Yağmurlama Borusu (90'lık) | Erpas Plastik",
-    "seoAciklama": "Erzurum Pasinler'de üretilen 90 mm (90'lık) halka mandallı yağmurlama borusu. Fabrikadan satış, Türkiye geneline gönderim. Bu çap için teklif alın."
+    "seoAciklama": "Erzurum Pasinler'de üretilen 90 mm (90'lık) halka mandallı yağmurlama borusu. Fabrikadan satış, Türkiye geneline gönderim. Bu çap için teklif alın.",
+    "gorselTemsili": true,
+    "galeri": [
+      {
+        "dosya": "/assets/img/uploads/erpas-turuncu-mandallar.jpg",
+        "alt": "ERPAS deposunda turuncu halka mandallar ve siyah bağlantı parçaları"
+      },
+      {
+        "dosya": "/assets/img/uploads/erpas-boru-yuzey-yazi.jpg",
+        "alt": "ERPAS 75 mm borunun üzerindeki baskı: ERPAS PLASTİK Ø75 6 ATÜ 5 METRE, Made in Erzurum Türkiye"
+      }
+    ]
   },
   {
     "slug": "mandalli-yagmurlama-borusu-110",
@@ -98,11 +128,22 @@
         "deger": "Halka mandallı"
       }
     ],
-    "gorsel": "",
-    "gorselAlt": "",
+    "gorsel": "/assets/img/uploads/erpas-mandalli-boru-istif-2.jpg",
+    "gorselAlt": "ERPAS deposunda turuncu mandallı boru istifi",
     "teknikNot": "Basınç sınıfı, boru boyu ve et kalınlığı teyit edildikten sonra eklenecek. Bu bilgiler için bizi arayın ya da teklif isteyin.",
     "seoBaslik": "110 mm Mandallı Yağmurlama Borusu (110'luk) | Erpas Plastik",
-    "seoAciklama": "Erzurum Pasinler'de üretilen 110 mm (110'luk) halka mandallı yağmurlama borusu. Fabrikadan satış, Türkiye geneline gönderim. Bu çap için teklif alın."
+    "seoAciklama": "Erzurum Pasinler'de üretilen 110 mm (110'luk) halka mandallı yağmurlama borusu. Fabrikadan satış, Türkiye geneline gönderim. Bu çap için teklif alın.",
+    "gorselTemsili": true,
+    "galeri": [
+      {
+        "dosya": "/assets/img/uploads/erpas-turuncu-mandallar.jpg",
+        "alt": "ERPAS deposunda turuncu halka mandallar ve siyah bağlantı parçaları"
+      },
+      {
+        "dosya": "/assets/img/uploads/erpas-boru-yuzey-yazi.jpg",
+        "alt": "ERPAS 75 mm borunun üzerindeki baskı: ERPAS PLASTİK Ø75 6 ATÜ 5 METRE, Made in Erzurum Türkiye"
+      }
+    ]
   },
   {
     "slug": "mandalli-yagmurlama-borusu-125",
@@ -133,11 +174,22 @@
         "deger": "Halka mandallı"
       }
     ],
-    "gorsel": "",
-    "gorselAlt": "",
+    "gorsel": "/assets/img/uploads/erpas-mandalli-boru-istif-4.jpg",
+    "gorselAlt": "ERPAS fabrikasında turuncu mandallı borular",
     "teknikNot": "Basınç sınıfı, boru boyu ve et kalınlığı teyit edildikten sonra eklenecek. Bu bilgiler için bizi arayın ya da teklif isteyin.",
     "seoBaslik": "125 mm Mandallı Yağmurlama Borusu (125'lik) | Erpas Plastik",
-    "seoAciklama": "Erzurum Pasinler'de üretilen 125 mm (125'lik) halka mandallı yağmurlama borusu. Fabrikadan satış, Türkiye geneline gönderim. Bu çap için teklif alın."
+    "seoAciklama": "Erzurum Pasinler'de üretilen 125 mm (125'lik) halka mandallı yağmurlama borusu. Fabrikadan satış, Türkiye geneline gönderim. Bu çap için teklif alın.",
+    "gorselTemsili": true,
+    "galeri": [
+      {
+        "dosya": "/assets/img/uploads/erpas-turuncu-mandallar.jpg",
+        "alt": "ERPAS deposunda turuncu halka mandallar ve siyah bağlantı parçaları"
+      },
+      {
+        "dosya": "/assets/img/uploads/erpas-boru-yuzey-yazi.jpg",
+        "alt": "ERPAS 75 mm borunun üzerindeki baskı: ERPAS PLASTİK Ø75 6 ATÜ 5 METRE, Made in Erzurum Türkiye"
+      }
+    ]
   },
   {
     "slug": "kangal-boru",
@@ -164,10 +216,17 @@
         "deger": "Rulo (kangal)"
       }
     ],
-    "gorsel": "",
-    "gorselAlt": "",
+    "gorsel": "/assets/img/uploads/erpas-kangal-boru.jpg",
+    "gorselAlt": "ERPAS deposunda rulo halinde kangal PE borular",
     "teknikNot": "Çap listesi, basınç sınıfı ve rulo uzunluğu teyit edildikten sonra burada yayımlanacak.",
     "seoBaslik": "Kangal Sulama Borusu 32–125 mm | Erpas Plastik Pasinler, Erzurum",
-    "seoAciklama": "Erpas Plastik'ten tarımsal sulama için kangal boru, 32–125 mm. Erzurum Pasinler'deki fabrikadan satış, bayilik ve Türkiye geneline gönderim. Teklif alın."
+    "seoAciklama": "Erpas Plastik'ten tarımsal sulama için kangal boru, 32–125 mm. Erzurum Pasinler'deki fabrikadan satış, bayilik ve Türkiye geneline gönderim. Teklif alın.",
+    "gorselTemsili": false,
+    "galeri": [
+      {
+        "dosya": "/assets/img/uploads/erpas-kangal-ve-mandal.jpg",
+        "alt": "ERPAS deposunda kangal borular ve çuvallarda turuncu mandallar"
+      }
+    ]
   }
 ]
