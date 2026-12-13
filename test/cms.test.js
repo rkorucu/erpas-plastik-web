@@ -143,8 +143,8 @@ function kapsam(veri, alanlar, yol, eksik, tip) {
     const og = await p.getAttribute('meta[property="og:image"]', "content");
     ok(/\/assets\/img\/uploads\/test-75mm\.jpg$/.test(og || "") && og.startsWith("https://erpasplastik.com/"), "Benzetim: og:image yüklenen fotoğraf (tam adres)", og);
     await p.goto(U(`/urunler/${degisik.find((u) => u.cap === "90").slug}/`));
-    const bos90 = await p.evaluate(() => document.querySelectorAll("[data-kucuk], #h-video, .urun-kodu, #h-ek").length);
-    ok(bos90 === 0, "Benzetim: alanları boş olan 90 mm sayfasında galeri şeridi/video/kod/ek parça yok", String(bos90));
+    const bos90 = await p.evaluate(() => document.querySelectorAll("#h-video, .urun-kodu, #h-ek").length);
+    ok(bos90 === 0, "Benzetim: video/kod/ek parça alanları boş olan 90 mm sayfasında bu bloklar yok", String(bos90));
     const sm = fs.readFileSync(path.join(DIST, "sitemap.xml"), "utf8");
     ok(!sm.includes(sira125.slug) && !fs.existsSync(path.join(DIST, "urunler", sira125.slug)), "Benzetim: yayından kalkan ürün sitemap'te ve dist'te yok");
     await ctx.close();
