@@ -36,6 +36,17 @@ function gorselYolu(g) {
   if (g.startsWith("//") || !/^\/[^\s"'<>]+$/.test(g)) throw new Error(`Geçersiz görsel yolu: ${g}`);
   return g;
 }
+// Video: YouTube bağlantısı (gizlilik modunda gömülür) ya da site içi / https .mp4/.webm dosyası
+function videoBilgi(v) {
+  v = s(v);
+  const yt = v.match(/^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})(?:[?&#][^\s"<>]*)?$/);
+  if (yt) return { tur: "youtube", src: `https://www.youtube-nocookie.com/embed/${yt[1]}` };
+  if (/\.(mp4|webm)$/i.test(v)) {
+    if (guvenliUrl(v) && v.startsWith("https://")) return { tur: "dosya", src: v };
+    try { const g = gorselYolu(v); if (g) return { tur: "dosya", src: g }; } catch (_) { /* geçersiz */ }
+  }
+  return null;
+}
 const disLink = (href, icerik, attr = "") => `<a href="${k(href)}" target="_blank" rel="noopener"${attr}>${icerik}<span class="gizli"> (yeni sekmede açılır)</span></a>`;
 
 // --- Veri doğrulama: bozuk CMS kaydı yayını düşürmesin, build hata versin ---
@@ -51,6 +62,12 @@ for (const [i, u] of (Array.isArray(tumUrunler) ? tumUrunler : []).entries()) {
   if (!s(u.ad)) hatalar.push(`${yer}: ad boş`);
   if (u.aile === "mandalli" && !/^\d{2,3}$/.test(s(u.cap))) hatalar.push(`${yer}: mandallı ürün için çap (mm) sayı olmalı`);
   try { gorselYolu(u.gorsel); } catch (e) { hatalar.push(`${yer}: ${e.message}`); }
+  if (u.galeri != null && !Array.isArray(u.galeri)) hatalar.push(`${yer}: galeri bir liste olmalı`);
+  for (const [j, g] of (Array.isArray(u.galeri) ? u.galeri : []).entries()) {
+    try { if (!gorselYolu(g?.dosya)) hatalar.push(`${yer}: galeri[${j}] fotoğraf boş`); } catch (e) { hatalar.push(`${yer}: galeri[${j}]: ${e.message}`); }
+  }
+  if (s(u.video) && !videoBilgi(u.video)) hatalar.push(`${yer}: video YouTube bağlantısı ya da .mp4/.webm dosyası olmalı`);
+  if (u.ekParcalar != null && !Array.isArray(u.ekParcalar)) hatalar.push(`${yer}: ekParcalar bir liste olmalı`);
 }
 try { gorselYolu(firma.anasayfa?.heroGorsel); } catch (e) { hatalar.push(`firma.anasayfa.heroGorsel: ${e.message}`); }
 if (!anaTel) hatalar.push("firma.telefonlar en az bir telefon içermeli");
@@ -68,19 +85,44 @@ const MANDALLI_CAPLAR = mandallilar.map((u) => s(u.cap));
 
 const urunUrl = (u) => `/urunler/${u.slug}/`;
 const teklifUrl = (u) => `${urunUrl(u)}?urun=${u.aile}${u.aile === "mandalli" ? `&cap=${encodeURIComponent(s(u.cap))}` : ""}#teklif`;
-const waUrunMetni = (u) => u.aile === "mandalli"
-  ? `Merhaba, ${s(u.cap)} mm mandallı boru, yaklaşık ___ adet, il: ___ için fiyat istiyorum.`
-  : `Merhaba, kangal boru, çap: ___ mm, yaklaşık ___ metre, il: ___ için fiyat istiyorum.`;
+// Piyasa adı ("90'lık") yalnız ürünün doğrulanmış özelliklerinden okunur
+const piyasaAdi = (u) => s((u.ozellikler || []).find((o) => /piyasa/i.test(s(o.ad)))?.deger);
+const rozetMetni = (u) => (u.aile === "mandalli" ? `Ø${s(u.cap)} mm` : "Ø32–125 mm");
+// WhatsApp şablonu: brif 09 §5
+const waUrunMetni = (u) => {
+  const kod = s(u.urunKodu) ? ` Ürün kodu: ${s(u.urunKodu)}` : "";
+  return u.aile === "mandalli"
+    ? `Merhaba, ${s(u.cap)} mm mandallı yağmurlama borusu${piyasaAdi(u) ? ` (${piyasaAdi(u)})` : ""} için fiyat istiyorum. Miktar: ___ adet. İl: ___${kod}`
+    : `Merhaba, ${s(u.cap) || "___"} mm kangal boru için fiyat istiyorum. Miktar: ___ metre. İl: ___${kod}`;
+};
+const secilenMetni = (u) => (u.aile === "mandalli" ? `${s(u.cap)} mm mandallı yağmurlama borusu` : "Kangal boru");
 const CIZIM = {
   mandalli: { dosya: "/assets/img/mandalli-boru-cizim.svg", alt: "Mandallı bağlantıyla birbirine eklenmiş iki yağmurlama borusunu gösteren çizim" },
   kangal: { dosya: "/assets/img/kangal-boru-cizim.svg", alt: "Rulo halinde sarılmış kangal boruyu gösteren çizim" },
 };
-function urunGorsel(u, { tembel = true } = {}) {
-  const g = gorselYolu(u.gorsel);
-  const yukle = tembel ? ' loading="lazy"' : "";
-  if (g) return `<figure class="gorsel"><img src="${k(g)}" alt="${k(s(u.gorselAlt) || u.ad)}" width="480" height="300"${yukle}></figure>`;
+const TEMSILI_GORSEL_NOT = "Temsili görsel: ERPAS fabrika stoğu. Ölçü fotoğrafta ayırt edilemeyebilir.";
+// Ürünün fotoğrafları: ana fotoğraf + galeri, aynı dosya iki kez yok. Boşsa [] (çizim gösterilir).
+function urunFotolari(u) {
+  const liste = [];
+  const ekle = (dosya, alt, temsili) => {
+    const g = gorselYolu(dosya);
+    if (g && !liste.some((x) => x.dosya === g)) liste.push({ dosya: g, alt: s(alt) || `${u.ad} fotoğrafı`, temsili: !!temsili });
+  };
+  ekle(u.gorsel, u.gorselAlt, u.gorselTemsili === true);
+  for (const g of Array.isArray(u.galeri) ? u.galeri : []) ekle(g?.dosya, g?.alt, false);
+  return liste;
+}
+// Ana görsel: gerçek foto ya da çizim (+ "Temsili çizim"/"Temsili görsel" notu)
+function anaGorsel(u) {
+  const f = urunFotolari(u)[0];
+  if (f) return { ...f, not: f.temsili ? "Temsili görsel" : "", uzunNot: f.temsili ? TEMSILI_GORSEL_NOT : "" };
   const c = CIZIM[u.aile];
-  return `<figure class="gorsel"><img src="${c.dosya}" alt="${k(c.alt)}" width="480" height="300"${yukle}><figcaption class="gorsel-not">Temsili çizim</figcaption></figure>`;
+  return { dosya: c.dosya, alt: c.alt, cizim: true, not: "Temsili çizim", uzunNot: "Temsili çizim" };
+}
+function urunGorsel(u, { tembel = true } = {}) {
+  const g = anaGorsel(u);
+  const yukle = tembel ? ' loading="lazy"' : "";
+  return `<figure class="gorsel"><img src="${k(g.dosya)}" alt="${k(g.alt)}" width="480" height="360"${yukle}>${g.not ? `<figcaption class="gorsel-not">${k(g.not)}</figcaption>` : ""}</figure>`;
 }
 
 const MENU = [
@@ -99,10 +141,12 @@ const ikon = {
 
 const waDugme = (metin, etiket = "WhatsApp'tan Yaz", sinif = "dugme dugme-wa") =>
   waEtkin ? disLink(waLink(metin), `${ikon.wa}${etiket}`, ` class="${sinif}"`) : "";
-const araDugme = (t = anaTel, sinif = "dugme dugme-ikincil") => `<a class="${sinif}" href="tel:${k(t.tel)}">${ikon.tel}Ara: ${k(t.goster)}</a>`;
+const araDugme = (t = anaTel, sinif = "dugme dugme-ikincil", etiket = "") => etiket
+  ? `<a class="${sinif}" href="tel:${k(t.tel)}">${ikon.tel}${k(etiket)}<span class="gizli">: ${k(t.goster)}</span></a>`
+  : `<a class="${sinif}" href="tel:${k(t.tel)}">${ikon.tel}Ara: ${k(t.goster)}</a>`;
 const yolTarifiDugme = (sinif = "dugme dugme-ikincil") => disLink(yolTarifi, `${ikon.harita}Yol Tarifi`, ` class="${sinif}"`);
 
-function sayfa({ yol, baslik, aciklama, govde, aktif, jsonld, teklifHedef = "/iletisim/#teklif", ogGorsel, noindex }) {
+function sayfa({ yol, baslik, aciklama, govde, aktif, jsonld, teklifHedef = "/iletisim/#teklif", ogGorsel, noindex, waMetin = WA_GENEL }) {
   const menu = MENU.map((m) => `<li><a href="${m.url}"${m.url === aktif ? ' aria-current="page"' : ""}>${m.ad}</a></li>`).join("");
   const kanonik = siteUrl && !noindex ? `<link rel="canonical" href="${k(siteUrl + yol)}">` : "";
   const og = siteUrl + (ogGorsel || "/assets/img/logo.jpg");
@@ -173,7 +217,7 @@ ${govde}
 </footer>
 <nav class="mobil-cubuk" aria-label="Hızlı iletişim">
   <a href="tel:${k(anaTel.tel)}">${ikon.tel}Ara</a>
-  ${waEtkin ? `<a class="wa" href="${k(waLink(WA_GENEL))}" target="_blank" rel="noopener">${ikon.wa}WhatsApp<span class="gizli"> (yeni sekmede açılır)</span></a>` : ""}
+  ${waEtkin ? `<a class="wa" href="${k(waLink(waMetin))}" target="_blank" rel="noopener">${ikon.wa}WhatsApp<span class="gizli"> (yeni sekmede açılır)</span></a>` : ""}
   <a class="teklif" href="${teklifHedef}">${ikon.teklif}Teklif</a>
 </nav>
 <script src="/assets/app.js" defer></script>
@@ -183,18 +227,21 @@ ${govde}
 }
 
 // --- Bileşenler ---
-function urunKarti(u) {
-  const mandalli = u.aile === "mandalli";
-  return `<article class="kart" id="kart-${u.slug}">
-  ${urunGorsel(u)}
+// Ürün kartı (brif 09 §2): 4:3 görsel, rozet, başlık, piyasa adı, tek "İncele" düğmesi.
+// Kartın tamamı tıklanır: "İncele" bağlantısının ::after katmanı kartı kaplar (iç içe bağlantı yok);
+// "Hemen teklif al" bu katmanın üstünde ayrı bir bağlantıdır.
+function urunKarti(u, { idli = false, baslik = "h3" } = {}) {
+  const piyasa = piyasaAdi(u);
+  return `<article class="kart urun-kart"${idli ? ` id="kart-${u.slug}"` : ""} data-urun="${k(u.slug)}">
+  <div class="kart-gorsel">
+    ${urunGorsel(u)}
+    <span class="cap-rozet">${k(rozetMetni(u))}</span>
+  </div>
   <div class="kart-govde">
-    ${mandalli ? `<span class="cap-rozet" aria-hidden="true">${k(u.cap)} mm</span>` : `<span class="cap-rozet" aria-hidden="true">32–125 mm</span>`}
-    <h3><a href="${urunUrl(u)}">${k(u.ad)}</a></h3>
-    <p>${k(u.ozet)}</p>
-    <div class="dugmeler">
-      <a class="dugme dugme-ana" href="${k(teklifUrl(u))}">${mandalli ? "Bu çap için teklif al" : "Teklif Al"}<span class="gizli">: ${k(u.ad)}</span></a>
-      <a class="dugme dugme-metin" href="${urunUrl(u)}">Ürün bilgisi<span class="gizli">: ${k(u.ad)}</span></a>
-    </div>
+    <${baslik} class="kart-baslik">${k(u.ad)}</${baslik}>
+    ${piyasa ? `<p class="piyasa">Piyasada: ${k(piyasa)} boru</p>` : ""}
+    <a class="dugme dugme-incele" href="${urunUrl(u)}">İncele<span class="gizli">: ${k(u.ad)}</span></a>
+    <a class="kart-teklif" href="${k(teklifUrl(u))}">Hemen teklif al<span class="gizli">: ${k(u.ad)}</span></a>
   </div>
 </article>`;
 }
@@ -370,8 +417,8 @@ sayfalar.push({
 <section class="bolum" aria-labelledby="h-urunler">
   <div class="kap">
     <h2 id="h-urunler">Çapınızı seçin</h2>
-    <p>Halka mandallı yağmurlama borusu dört çapta, kangal boru 32–125 mm aralığında. Çapı seçin, teklif formu o çapla dolu açılsın.</p>
-    <div class="izgara izgara-kart">${urunler.map(urunKarti).join("")}</div>
+    <p>Halka mandallı yağmurlama borusu dört çapta, kangal boru 32–125 mm aralığında. Ürünü inceleyin ya da o çap için hemen teklif alın.</p>
+    <div class="izgara izgara-kart">${urunler.map((u) => urunKarti(u, { idli: true })).join("")}</div>
   </div>
 </section>
 <section class="bolum bolum-alt" aria-labelledby="h-nasil">
@@ -419,8 +466,11 @@ ${yol(["Ürünler", "/urunler/"])}
 <section class="bolum" aria-labelledby="h-katalog">
   <div class="kap">
     <h1 id="h-katalog">Ürünler</h1>
-    <p>Yalnızca Pasinler'deki fabrikamızda ürettiğimiz borular. Çapı seçin; teklif formu o çapla dolu açılır.</p>
-    <div class="izgara izgara-kart">${urunler.map(urunKarti).join("")}</div>
+    <p>Yalnızca Pasinler'deki fabrikamızda ürettiğimiz borular. Ürünü inceleyin ya da o çap için hemen teklif alın.</p>
+    ${mandallilar.length ? `<h2 id="mandalli">Mandallı yağmurlama boruları</h2>
+    <div class="izgara izgara-kart izgara-4">${mandallilar.map((u) => urunKarti(u)).join("")}</div>` : ""}
+    ${kangallar.length ? `<h2 id="kangal" class="ust-bosluk">Kangal boru</h2>
+    <div class="izgara izgara-kart izgara-4">${kangallar.map((u) => urunKarti(u)).join("")}</div>` : ""}
     ${mandallilar.length ? `<h2 class="ust-bosluk">Mandallı boru çapları</h2>
     <div class="tablo-sarici" tabindex="0" role="region" aria-labelledby="tablo-mandalli">
       <table>
@@ -434,48 +484,118 @@ ${yol(["Ürünler", "/urunler/"])}
 </section>`,
 });
 
+// Ürün detayı (brif 09 §3): galeri + büyütme, başlık/rozet, özet, CTA, teknik tablo, (varsa) video ve ek parçalar,
+// "Diğer ölçüler" kartları, seçili ölçüyle teklif formu.
+function galeriBlok(u) {
+  const fotolar = urunFotolari(u);
+  const g = anaGorsel(u);
+  const kucukler = fotolar.length >= 2
+    ? `<ul class="kucukler" aria-label="Ürün fotoğrafları">${fotolar.map((f, i) => `<li><button type="button" class="kucuk" data-kucuk data-not="${k(f.temsili ? TEMSILI_GORSEL_NOT : "")}"${i === 0 ? ' aria-current="true"' : ""} aria-label="Fotoğraf ${i + 1} / ${fotolar.length}: ${k(f.alt)}"><img src="${k(f.dosya)}" alt="${k(f.alt)}" width="120" height="90" loading="lazy"></button></li>`).join("")}</ul>`
+    : "";
+  return `<div class="galeri" data-galeri>
+    <figure class="gorsel galeri-ana">
+      <img src="${k(g.dosya)}" alt="${k(g.alt)}" width="800" height="600" data-ana-gorsel>
+      <a class="buyut" href="${k(g.dosya)}" data-buyut aria-haspopup="dialog">Büyüt<span class="gizli">: ${k(g.alt)}</span></a>
+      <figcaption class="gorsel-not" data-gorsel-not${g.uzunNot ? "" : " hidden"}>${k(g.uzunNot)}</figcaption>
+    </figure>
+    ${kucukler}
+    <dialog class="buyutme" aria-label="Büyütülmüş fotoğraf: ${k(u.ad)}">
+      <div class="buyutme-ic" data-buyutme-ic></div>
+      <button type="button" class="dugme dugme-ikincil" data-kapat>Kapat</button>
+    </dialog>
+  </div>`;
+}
+
+function videoBlok(u) {
+  const v = videoBilgi(u.video);
+  if (!v) return "";
+  const icerik = v.tur === "youtube"
+    ? `<div class="video-kap"><iframe src="${k(v.src)}" title="${k(u.ad)} videosu" loading="lazy" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`
+    : `<video class="video-kap" src="${k(v.src)}" controls preload="none" playsinline>Tarayıcınız videoyu oynatamıyor.</video>`;
+  return `<section class="bolum-ic" aria-labelledby="h-video"><h2 id="h-video">Ürün videosu</h2>${icerik}</section>`;
+}
+
 for (const u of urunler) {
   const kardesler = urunler.filter((x) => x.aile === u.aile && x.aile === "mandalli");
-  const og = gorselYolu(u.gorsel);
+  const digerleri = urunler.filter((x) => x.slug !== u.slug);
+  const og = urunFotolari(u)[0]?.dosya;
+  const piyasa = piyasaAdi(u);
+  const kod = s(u.urunKodu);
+  const teknik = (u.ozellikler || []).filter((o) => s(o?.ad) && s(o?.deger));
+  if (kod) teknik.push({ ad: "Ürün kodu", deger: kod });
+  const ekParcalar = (Array.isArray(u.ekParcalar) ? u.ekParcalar : []).map(s).filter(Boolean);
+  const g = anaGorsel(u);
   sayfalar.push({
     yol: urunUrl(u),
     aktif: "/urunler/",
     baslik: s(u.seoBaslik) || `${u.ad} | ${firma.ad}`,
     aciklama: s(u.seoAciklama) || s(u.ozet),
     teklifHedef: "#teklif",
+    waMetin: waUrunMetni(u),
     ogGorsel: og || undefined,
-    jsonld: {
+    jsonld: [{
       "@context": "https://schema.org",
       "@type": "Product",
       name: u.ad,
       description: s(u.seoAciklama) || s(u.ozet),
       category: u.kategori,
-      ...(og && siteUrl ? { image: siteUrl + og } : {}),
+      ...(kod ? { sku: kod } : {}),
+      ...(og && siteUrl ? { image: urunFotolari(u).map((f) => siteUrl + f.dosya) } : {}),
       brand: { "@type": "Brand", name: firma.adBuyuk },
       manufacturer: { "@type": "Organization", name: firma.adBuyuk },
-    },
+    }, ...(siteUrl ? [{
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [["Ana Sayfa", "/"], ["Ürünler", "/urunler/"], [u.kisaAd || u.ad, urunUrl(u)]].map(([name, y], i) => ({ "@type": "ListItem", position: i + 1, name, item: siteUrl + y })),
+    }] : [])],
     govde: `
 ${yol(["Ürünler", "/urunler/"], [u.kisaAd || u.ad, urunUrl(u)])}
 <div class="kap">
   <div class="urun-ust">
-    ${urunGorsel(u, { tembel: false })}
-    <div>
-      <span class="etiket">${k(u.kategori)}</span>
+    ${galeriBlok(u)}
+    <div class="urun-bilgi">
+      <span class="cap-rozet">${k(rozetMetni(u))}</span>
       <h1>${k(u.ad)}</h1>
-      <p>${k(u.aciklama)}</p>
-      ${(u.ozellikler || []).length ? `<dl class="ozellikler">${u.ozellikler.map((o) => `<div><dt>${k(o.ad)}</dt><dd>${k(o.deger)}</dd></div>`).join("")}</dl>` : ""}
-      ${kardesler.length > 1 ? `<p class="kucuk-baslik">Diğer çaplar:</p><ul class="cip-liste">${kardesler.map((x) => (x.slug === u.slug ? `<li><span class="cip cip-aktif" aria-current="page">${k(x.cap)} mm</span></li>` : `<li><a class="cip" href="${urunUrl(x)}">${k(x.cap)} mm</a></li>`)).join("")}</ul>` : ""}
-      ${(u.kullanimAlani || []).length ? `<h2 class="kucuk-baslik">Kullanım alanı</h2><ul class="madde-liste">${u.kullanimAlani.map((x) => `<li>${k(x)}</li>`).join("")}</ul>` : ""}
-      ${s(u.teknikNot) ? `<div class="bilgi-kutu"><p>${k(u.teknikNot)}</p></div>` : ""}
-      <div class="dugmeler">
-        <a class="dugme dugme-ana" href="#teklif">${u.aile === "mandalli" ? "Bu çap için teklif al" : "Teklif Al"}</a>
-        ${waDugme(waUrunMetni(u))}
-        ${araDugme()}
+      ${piyasa ? `<p class="piyasa">Piyasada: ${k(piyasa)} boru</p>` : ""}
+      ${kod ? `<p class="urun-kodu">Ürün kodu: <strong>${k(kod)}</strong></p>` : ""}
+      <p class="urun-ozet">${k(u.ozet)}</p>
+      <div class="urun-cta">
+        <a class="dugme dugme-ana dugme-tam" href="#teklif">Teklif Al<span class="gizli">: ${k(u.ad)}</span></a>
+        <div class="cta-ikili">
+          ${waDugme(waUrunMetni(u))}
+          ${araDugme(anaTel, "dugme dugme-ikincil", "Ara")}
+        </div>
       </div>
+      ${kardesler.length > 1 ? `<p class="kucuk-baslik">Diğer çaplar:</p><ul class="cip-liste">${kardesler.map((x) => (x.slug === u.slug ? `<li><span class="cip cip-aktif" aria-current="page">${k(x.cap)} mm</span></li>` : `<li><a class="cip" href="${urunUrl(x)}">${k(x.cap)} mm</a></li>`)).join("")}</ul>` : ""}
     </div>
   </div>
+  <div class="urun-detay">
+    ${teknik.length ? `<section class="bolum-ic" aria-labelledby="h-teknik">
+      <h2 id="h-teknik">Teknik bilgiler</h2>
+      <div class="tablo-sarici"><table class="teknik-tablo">
+        <caption class="gizli">${k(u.ad)} teknik bilgileri</caption>
+        <tbody>${teknik.map((o) => `<tr><th scope="row">${k(o.ad)}</th><td>${k(o.deger)}</td></tr>`).join("")}</tbody>
+      </table></div>
+      ${s(u.teknikNot) ? `<div class="bilgi-kutu"><p>${k(u.teknikNot)}</p></div>` : ""}
+    </section>` : ""}
+    <section class="bolum-ic" aria-labelledby="h-hakkinda">
+      <h2 id="h-hakkinda">Ürün hakkında</h2>
+      <p>${k(u.aciklama)}</p>
+      ${(u.kullanimAlani || []).length ? `<h3>Kullanım alanı</h3><ul class="madde-liste">${u.kullanimAlani.map((x) => `<li>${k(x)}</li>`).join("")}</ul>` : ""}
+    </section>
+    ${videoBlok(u)}
+    ${ekParcalar.length ? `<section class="bolum-ic" aria-labelledby="h-ek"><h2 id="h-ek">Ek parçalar</h2><ul class="madde-liste ek-parcalar">${ekParcalar.map((x) => `<li>${k(x)}</li>`).join("")}</ul></section>` : ""}
+  </div>
+  ${digerleri.length ? `<section class="bolum-ic" aria-labelledby="h-diger">
+    <h2 id="h-diger">Diğer ölçüler</h2>
+    <div class="izgara izgara-kart izgara-4">${digerleri.map((x) => urunKarti(x)).join("")}</div>
+  </section>` : ""}
   <section id="teklif" class="bolum form-bolum" aria-labelledby="h-teklif">
     <h2 id="h-teklif">Teklif iste: ${k(u.kisaAd || u.ad)}</h2>
+    <div class="secilen" data-secilen data-aile="${k(u.aile)}" data-cap="${k(s(u.cap))}">
+      <figure class="secilen-gorsel" data-secilen-gorsel><img src="${k(g.dosya)}" alt="${k(g.alt)}" width="96" height="72" loading="lazy">${g.cizim ? '<figcaption class="gorsel-not">Temsili çizim</figcaption>' : ""}</figure>
+      <p><span class="secilen-etiket">Seçilen:</span> <strong data-secilen-metin>${k(secilenMetni(u))}</strong></p>
+    </div>
     <p>Formu doldurun, sizi telefonla arayalım. Türkiye'nin her yerine gönderiyoruz.</p>
     ${teklifFormu(u)}
   </section>

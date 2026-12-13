@@ -42,6 +42,7 @@ function kapsam(veri, alanlar, yol, eksik, tip) {
   const firmaYol = path.join(KOK, "data/firma.json");
   const firmaOrijinal = fs.readFileSync(firmaYol, "utf8");
   const yuklenen = path.join(KOK, "assets/img/uploads/test-75mm.jpg");
+  const yuklenen2 = path.join(KOK, "assets/img/uploads/test-75mm-mandal.png");
   let srv, b;
   try {
     build();
@@ -96,12 +97,18 @@ function kapsam(veri, alanlar, yol, eksik, tip) {
     // --- Panel kaydı benzetimi: 75 mm ürününe fotoğraf + yeni özet ---
     srv.close();
     fs.copyFileSync(path.join(KOK, "assets/img/logo.jpg"), yuklenen);
+    fs.copyFileSync(path.join(KOK, "assets/img/apple-touch-icon.png"), yuklenen2);
     const degisik = JSON.parse(orijinal);
     const u75 = degisik.find((u) => u.cap === "75");
     const OZET = "TEST: panelden güncellenen 75 mm özet metni.";
     u75.ozet = OZET;
     u75.gorsel = "/assets/img/uploads/test-75mm.jpg";
     u75.gorselAlt = "TEST 75 mm boru fotoğrafı";
+    // Galeri: ana fotoğrafın tekrarı + 1 yeni fotoğraf -> 2 farklı fotoğraf; video, ürün kodu, ek parçalar dolu
+    u75.galeri = [{ dosya: "/assets/img/uploads/test-75mm.jpg", alt: "tekrar" }, { dosya: "/assets/img/uploads/test-75mm-mandal.png", alt: "TEST 75 mm mandal yakın çekim" }];
+    u75.video = "https://www.youtube.com/watch?v=abcdefghijk";
+    u75.urunKodu = "TEST-75";
+    u75.ekParcalar = ["TEST conta"];
     const sira125 = degisik.find((u) => u.cap === "125");
     sira125.yayinda = false;
     fs.writeFileSync(urunYol, JSON.stringify(degisik, null, 2) + "\n");
@@ -116,13 +123,28 @@ function kapsam(veri, alanlar, yol, eksik, tip) {
     const k = await kart.evaluate(async (e) => { const i = e.querySelector("img"); i.loading = "eager"; if (!i.complete) await new Promise((r) => { i.onload = i.onerror = r; setTimeout(r, 3000); }); return { src: i.getAttribute("src"), w: i.naturalWidth, alt: i.alt, not: !!e.querySelector("figcaption"), metin: e.innerText }; });
     ok(k.src === `${BASE}/assets/img/uploads/test-75mm.jpg` && k.w > 0, "Benzetim: ana sayfa 75 mm kartında yüklenen fotoğraf (taban yolu eklenmiş) görünüyor", JSON.stringify(k).slice(0, 200));
     ok(k.alt === "TEST 75 mm boru fotoğrafı" && !k.not, "Benzetim: alt metin panelden, gerçek fotoğrafta 'Temsili çizim' yok");
-    ok(k.metin.includes(OZET), "Benzetim: ana sayfa kartında yeni özet metni");
+    ok((await p.locator(`#kart-${u75.slug} .kart-baslik`).textContent()) === u75.ad, "Benzetim: ana sayfa kartında ürün adı panel verisinden");
     ok((await p.locator(".izgara-kart .kart .cap-rozet", { hasText: /^125 mm$/ }).count()) === 0, "Benzetim: yayinda=false yapılan 125 mm ana sayfadan kalktı");
     await p.goto(U(`/urunler/${u75.slug}/`));
-    const ug = await p.locator(".urun-ust img").evaluate((i) => ({ src: i.getAttribute("src"), w: i.naturalWidth }));
+    ok((await p.locator(".urun-ozet").textContent()) === OZET, "Benzetim: 75 mm detay sayfasında panelden güncellenen özet");
+    const ug = await p.locator("[data-ana-gorsel]").evaluate((i) => ({ src: i.getAttribute("src"), w: i.naturalWidth }));
     ok(ug.src === `${BASE}/assets/img/uploads/test-75mm.jpg` && ug.w > 0, "Benzetim: 75 mm ürün sayfasında fotoğraf görünüyor", JSON.stringify(ug));
+    // Galeri: 2 farklı fotoğraf -> 2 küçük resim (tekrar eden dosya bir kez), ilki aria-current
+    const kucuk = await p.$$eval("[data-kucuk]", (bs) => bs.map((b) => ({ src: b.querySelector("img").getAttribute("src"), aktif: b.getAttribute("aria-current") })));
+    ok(kucuk.length === 2 && kucuk[0].aktif === "true" && kucuk[1].aktif === null && kucuk[1].src === `${BASE}/assets/img/uploads/test-75mm-mandal.png`, "Benzetim: galeri 2 fotoğrafla küçük resim şeridi çıkıyor, aynı dosya tekrarlanmıyor", JSON.stringify(kucuk));
+    await p.locator("[data-kucuk]").nth(1).click();
+    const sonra = await p.evaluate(() => ({ src: document.querySelector("[data-ana-gorsel]").getAttribute("src"), alt: document.querySelector("[data-ana-gorsel]").alt, aktif: [...document.querySelectorAll("[data-kucuk]")].map((b) => b.getAttribute("aria-current")), buyut: document.querySelector("[data-buyut]").getAttribute("href") }));
+    ok(sonra.src.endsWith("test-75mm-mandal.png") && sonra.alt === "TEST 75 mm mandal yakın çekim" && JSON.stringify(sonra.aktif) === '[null,"true"]' && sonra.buyut.endsWith("test-75mm-mandal.png"), "Benzetim: 2. küçük resme dokununca ana fotoğraf, alt metin, Büyüt hedefi ve aria-current değişiyor", JSON.stringify(sonra));
+    const kenar = await p.$$eval("[data-kucuk]", (bs) => bs.map((b) => getComputedStyle(b).borderTopWidth + " " + getComputedStyle(b).borderTopColor));
+    ok(kenar[1] === "3px rgb(31, 78, 140)" && kenar[0] === "1px rgb(201, 211, 224)", "Benzetim: aktif küçük resim 3px #1F4E8C, pasif 1px #C9D3E0", JSON.stringify(kenar));
+    const dolu = await p.evaluate(() => ({ video: document.querySelector("#h-video ~ .video-kap iframe")?.getAttribute("src"), kod: document.querySelector(".urun-kodu")?.textContent.trim(), tabloKod: [...document.querySelectorAll(".teknik-tablo tr")].some((r) => r.textContent.includes("TEST-75")), ek: [...document.querySelectorAll("#h-ek ~ ul li")].map((l) => l.textContent), wa: decodeURIComponent(document.querySelector(".urun-cta .dugme-wa").getAttribute("href").split("text=")[1]) }));
+    ok(dolu.video === "https://www.youtube-nocookie.com/embed/abcdefghijk" && dolu.kod === "Ürün kodu: TEST-75" && dolu.tabloKod && JSON.stringify(dolu.ek) === '["TEST conta"]', "Benzetim: video (YouTube gizli mod), ürün kodu ve ek parçalar yalnız doluyken görünüyor", JSON.stringify(dolu));
+    ok(dolu.wa === "Merhaba, 75 mm mandallı yağmurlama borusu (75'lik) için fiyat istiyorum. Miktar: ___ adet. İl: ___ Ürün kodu: TEST-75", "Benzetim: WhatsApp metninin sonunda 'Ürün kodu: TEST-75'", dolu.wa);
     const og = await p.getAttribute('meta[property="og:image"]', "content");
     ok(/\/assets\/img\/uploads\/test-75mm\.jpg$/.test(og || "") && og.startsWith("https://erpasplastik.com/"), "Benzetim: og:image yüklenen fotoğraf (tam adres)", og);
+    await p.goto(U(`/urunler/${degisik.find((u) => u.cap === "90").slug}/`));
+    const bos90 = await p.evaluate(() => document.querySelectorAll("[data-kucuk], #h-video, .urun-kodu, #h-ek").length);
+    ok(bos90 === 0, "Benzetim: alanları boş olan 90 mm sayfasında galeri şeridi/video/kod/ek parça yok", String(bos90));
     const sm = fs.readFileSync(path.join(DIST, "sitemap.xml"), "utf8");
     ok(!sm.includes(sira125.slug) && !fs.existsSync(path.join(DIST, "urunler", sira125.slug)), "Benzetim: yayından kalkan ürün sitemap'te ve dist'te yok");
     await ctx.close();
@@ -154,6 +176,11 @@ function kapsam(veri, alanlar, yol, eksik, tip) {
     fs.writeFileSync(firmaYol, firmaOrijinal);
     // Bozuk kayıt: build hata vermeli, yayını düşürmemeli
     const bozuk = JSON.parse(orijinal); bozuk[0].cap = ""; bozuk[1].slug = "Boşluklu Slug";
+    let videoHata = false;
+    const bozukVideo = JSON.parse(orijinal); bozukVideo[0].video = "javascript:alert(1)";
+    fs.writeFileSync(urunYol, JSON.stringify(bozukVideo, null, 2));
+    try { build(); } catch (e) { videoHata = /video/.test(String(e.stderr)); }
+    ok(videoHata, "Geçersiz video adresi build'i açık hata mesajıyla durduruyor");
     fs.writeFileSync(urunYol, JSON.stringify(bozuk, null, 2));
     let hataVerdi = false;
     try { build(); } catch (e) { hataVerdi = /Veri hatası/.test(String(e.stderr)); }
@@ -164,6 +191,7 @@ function kapsam(veri, alanlar, yol, eksik, tip) {
     fs.writeFileSync(urunYol, orijinal);
     fs.writeFileSync(firmaYol, firmaOrijinal);
     if (fs.existsSync(yuklenen)) fs.unlinkSync(yuklenen);
+    if (fs.existsSync(yuklenen2)) fs.unlinkSync(yuklenen2);
     if (b) await b.close();
     if (srv) srv.close();
     build();

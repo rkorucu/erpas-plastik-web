@@ -26,15 +26,15 @@ const DOSYA = "file://" + path.join(KOK, "dist-tek/index.html");
     ok(kirik === 0, `[${e}] görünen görseller yüklü`, String(kirik));
     ok((await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, `[${e}] taşma yok`);
     // Çap kartından ürün sayfası
-    await p.locator("#s-ana-sayfa .kart").filter({ has: p.locator(".cap-rozet", { hasText: /^110 mm$/ }) }).locator("h3 a").click();
+    await p.locator("#s-ana-sayfa .kart").filter({ has: p.locator(".cap-rozet", { hasText: /^Ø110 mm$/ }) }).locator("a.dugme-incele").click();
     await p.waitForTimeout(200);
     const urunBolum = await p.evaluate(() => [...document.querySelectorAll(".sayfa")].find((s) => !s.hidden)?.id);
     ok(urunBolum === "s-mandalli-yagmurlama-borusu-110", `[${e}] 110 mm kartı ürün bölümünü açıyor`, urunBolum);
-    // Ürün bölümündeki "Bu çap için teklif al" -> çap 110 seçili bir form görünmeli
-    await p.locator(`#${urunBolum} .urun-ust a.dugme-ana`).click();
+    // Ürün bölümündeki "Teklif Al" -> çap 110 seçili bir form görünmeli
+    await p.locator(`#${urunBolum} .urun-cta a.dugme-ana`).click();
     await p.waitForTimeout(300);
     const sonuc = await p.evaluate(() => { const s = [...document.querySelectorAll(".sayfa")].find((x) => !x.hidden); const f = s && s.querySelector("form[data-form=teklif]"); return { bolum: s && s.id, cap: f && f.querySelector('select[data-cap="mandalli"]').value }; });
-    ok(sonuc.cap === "110", `[${e}] ürün bölümünde 'Bu çap için teklif al' -> görünen formda çap 110 seçili`, JSON.stringify(sonuc));
+    ok(sonuc.cap === "110", `[${e}] ürün bölümünde 'Teklif Al' -> görünen formda çap 110 seçili`, JSON.stringify(sonuc));
     const idTekrar = await p.evaluate(() => { const say = {}; document.querySelectorAll("[id]").forEach((x) => { say[x.id] = (say[x.id] || 0) + 1; }); return Object.entries(say).filter(([, n]) => n > 1).map(([k, n]) => `${k}×${n}`); });
     ok(idTekrar.length === 0, `[${e}] tekrar eden id yok`, idTekrar.slice(0, 8).join(", "));
     // Gönderim

@@ -1,4 +1,4 @@
-// Erpas Plastik - menü ve formlar (teklif + bayilik)
+// Erpas Plastik - menü, ürün galerisi ve formlar (teklif + bayilik)
 (function () {
   "use strict";
 
@@ -27,6 +27,43 @@
     });
     menu.addEventListener("click", function (e) { if (e.target.closest("a")) kapat(false); });
   }
+
+  // --- Ürün galerisi: küçük resimle ana fotoğrafı değiştir, <dialog> ile büyüt ---
+  document.querySelectorAll("[data-galeri]").forEach(function (galeri) {
+    var ana = galeri.querySelector("[data-ana-gorsel]");
+    var buyut = galeri.querySelector("[data-buyut]");
+    var not = galeri.querySelector("[data-gorsel-not]");
+    var pencere = galeri.querySelector("dialog");
+    var kucukler = galeri.querySelectorAll("[data-kucuk]");
+    kucukler.forEach(function (k) {
+      k.addEventListener("click", function () {
+        var img = k.querySelector("img");
+        ana.src = img.getAttribute("src");
+        ana.alt = img.alt;
+        buyut.href = img.getAttribute("src");
+        var gizliAd = buyut.querySelector(".gizli");
+        if (gizliAd) gizliAd.textContent = ": " + img.alt;
+        if (not) { var n = k.getAttribute("data-not") || ""; not.textContent = n; not.hidden = !n; }
+        kucukler.forEach(function (x) { if (x === k) x.setAttribute("aria-current", "true"); else x.removeAttribute("aria-current"); });
+      });
+    });
+    var ac = function (e) {
+      if (!pencere || typeof pencere.showModal !== "function") return; // eski tarayıcı: bağlantı görseli açar
+      e.preventDefault();
+      var ic = pencere.querySelector("[data-buyutme-ic]");
+      ic.innerHTML = "";
+      ic.appendChild(el("img", { src: ana.getAttribute("src"), alt: ana.alt }));
+      pencere.showModal();
+      pencere.querySelector("[data-kapat]").focus();
+    };
+    buyut.addEventListener("click", ac);
+    ana.addEventListener("click", ac);
+    if (pencere) {
+      pencere.querySelector("[data-kapat]").addEventListener("click", function () { pencere.close(); });
+      pencere.addEventListener("click", function (e) { if (e.target === pencere) pencere.close(); }); // arka plana dokununca kapan
+      pencere.addEventListener("close", function () { buyut.focus(); });
+    }
+  });
 
   // --- Formlar ---
   var GIZLI_ALANLAR = { access_key: 1, subject: 1, from_name: 1, botcheck: 1, "KVKK onayı": 1, Birim: 1 };
@@ -57,6 +94,24 @@
     });
     var birim = form.querySelector('select[name="Birim"]');
     if (birim && !birim.dataset.dokunuldu) birim.value = aile === "kangal" ? "metre" : "adet";
+    secilenGuncelle(form);
+  }
+
+  // Ürün sayfasında formun üstündeki "Seçilen: …" satırını formdaki seçime göre güncelle
+  function secilenGuncelle(form) {
+    var bolum = form.closest("section");
+    var kutu = bolum && bolum.querySelector("[data-secilen]");
+    var sec = form.querySelector("[data-urun-sec]");
+    if (!kutu || !sec) return;
+    var aile = sec.options[sec.selectedIndex].getAttribute("data-aile");
+    var capG = form.querySelector('[data-cap="' + aile + '"]');
+    var cap = capG ? capG.value.trim() : "";
+    var metin = aile === "kangal"
+      ? (cap ? cap + " mm kangal boru" : "Kangal boru")
+      : (cap ? cap + " mm mandallı yağmurlama borusu" : "Mandallı yağmurlama borusu (çap seçin)");
+    kutu.querySelector("[data-secilen-metin]").textContent = metin;
+    var gorsel = kutu.querySelector("[data-secilen-gorsel]");
+    if (gorsel) gorsel.hidden = !(aile === kutu.getAttribute("data-aile") && (aile === "kangal" || cap === kutu.getAttribute("data-cap")));
   }
 
   // URL'den ?urun=mandalli|kangal&cap=110 ile ön seçim
@@ -78,6 +133,7 @@
         for (var j = 0; j < capSec.options.length; j++) if (capSec.options[j].value === cap) capSec.selectedIndex = j;
       } else if (capYaz) capYaz.value = cap;
     }
+    secilenGuncelle(form);
   }
 
   function dogrula(form) {
@@ -212,6 +268,10 @@
   document.querySelectorAll("form[data-form]").forEach(function (form) {
     var sec = form.querySelector("[data-urun-sec]");
     if (sec) sec.addEventListener("change", function () { capAyarla(form); });
+    form.querySelectorAll("[data-cap]").forEach(function (g) {
+      g.addEventListener("change", function () { secilenGuncelle(form); });
+      g.addEventListener("input", function () { secilenGuncelle(form); });
+    });
     var birim = form.querySelector('select[name="Birim"]');
     if (birim) birim.addEventListener("change", function () { birim.dataset.dokunuldu = "1"; });
     onSecim(form);

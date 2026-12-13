@@ -38,7 +38,7 @@ Panel adresi: https://erpasplastik.com/admin/
 Panel adresini açın → **Sign In with Token** → kopyaladığınız token'ı yapıştırın. Tarayıcı girişi hatırlar.
 
 ### 3. Bir çapa fotoğraf ekleme
-1. **Site içeriği → Ürünler** açın, listeden ilgili çapı seçin (ör. `3 · 110 mm Halka Mandallı Yağmurlama Borusu`).
+1. **Site içeriği → Ürünler** açın, listeden ilgili çapı seçin (ör. `3 · 110 mm Mandallı Yağmurlama Borusu`).
 2. **Fotoğraf** alanında yükle butonuna basın, telefondan çekilen gerçek fotoğrafı seçin (en fazla 5 MB; panel otomatik olarak WebP'ye küçültür).
 3. **Fotoğraf açıklaması** alanına kısa bir tarif yazın (ör. "110 mm mandallı boru ucu ve turuncu mandal").
 4. Sağ üstte **Save** (Kaydet). Afiş, yapay zekâ görseli veya başka firmanın fotoğrafını yüklemeyin.

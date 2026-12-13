@@ -69,6 +69,20 @@ collections:
                   - { name: deger, label: Değer, widget: string }
               - { name: gorsel, label: Fotoğraf, widget: image, required: false, hint: "Bu çapın gerçek fotoğrafı. Boşsa 'Temsili çizim' gösterilir. Yapay zekâ görseli veya afiş yüklemeyin." }
               - { name: gorselAlt, label: "Fotoğraf açıklaması (alt metin)", widget: string, required: false, hint: "Ör. 110 mm mandallı boru ucu ve turuncu mandal" }
+              - { name: gorselTemsili, label: "Fotoğraf temsili (bu çapa özel değil)", widget: boolean, default: false, required: false, hint: "Açıksa fotoğrafın üstünde 'Temsili görsel' yazar. Bu çapın kendi fotoğrafını yükleyince kapatın." }
+              - name: galeri
+                label: "Ek fotoğraflar (galeri)"
+                label_singular: Fotoğraf
+                widget: list
+                required: false
+                summary: "{{alt}}"
+                hint: "En az 2 farklı fotoğraf olunca ürün sayfasında küçük resim şeridi çıkar. Yalnız ERPAS'ın kendi fotoğrafları; başka firmanın görseli, afiş ya da yapay zekâ görseli yüklemeyin."
+                fields:
+                  - { name: dosya, label: Fotoğraf, widget: image }
+                  - { name: alt, label: "Açıklama (alt metin)", widget: string, hint: "Fotoğrafta ne görünüyor? Ör. 90 mm borunun mandallı ucu" }
+              - { name: urunKodu, label: "Ürün kodu", widget: string, required: false, hint: "Yalnız ERPAS'ın kullandığı gerçek kod. Boşsa sitede hiç görünmez." }
+              - { name: video, label: "Ürün videosu", widget: string, required: false, hint: "ERPAS'a ait YouTube bağlantısı (https://www.youtube.com/watch?v=...) ya da .mp4 dosya adresi. Boşsa video bölümü görünmez.", pattern: ['^$|^https://(www\.|m\.)?(youtube\.com/(watch\?|shorts/|embed/)|youtu\.be/)\S+$|^(https://\S+|/\S+)\.(mp4|webm)$', 'YouTube bağlantısı ya da .mp4/.webm adresi'] }
+              - { name: ekParcalar, label: "Ek parçalar", widget: list, required: false, hint: "Bu ürünle satılan, ERPAS'ın gerçekten ürettiği/sattığı ek parçalar. Boşsa bölüm görünmez.", field: { name: parca, label: Parça, widget: string } }
               - { name: teknikNot, label: Teknik not, widget: text, required: false }
               - { name: seoBaslik, label: "Google başlığı", widget: string, required: false }
               - { name: seoAciklama, label: "Google açıklaması", widget: text, required: false }
