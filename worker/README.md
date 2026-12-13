@@ -32,18 +32,21 @@ Bağlantının **Content access** sekmesinde **Edit access** → **Teklif Talepl
 Ya da Notion'da tabloyu açıp sağ üstte **•••** → **Connections** → **+ Add connection** → `Erpas web formu`.
 (Bunu yapmazsanız Worker "erişim yok" hatası alır ve form ziyaretçiye WhatsApp yedeğini gösterir.)
 
-### 3. Worker'ı yayınlayın
-Bilgisayarda Node.js (18+) kurulu olmalı. Depo klasöründe:
+### 3. Worker'ı yayınlayın (GitHub Actions ile, bilgisayar gerekmez)
+1. **Cloudflare API token**: https://dash.cloudflare.com/profile/api-tokens → **Create Token** → **Edit Cloudflare Workers** şablonu → **Use template**.
+   - **Permissions** listesine **+ Add more** ile **Zone → DNS → Edit** ekleyin (form.erpasplastik.com kaydını açabilmesi için).
+   - **Account Resources**: kendi hesabınız. **Zone Resources**: Specific zone → `erpasplastik.com`.
+   - **Continue to summary → Create Token**, çıkan token'ı kopyalayın.
+2. **Account ID**: Cloudflare panelinde erpasplastik.com'a girin; sağ alttaki **API** kutusunda **Account ID**'yi kopyalayın.
+3. GitHub'da depo → **Settings → Secrets and variables → Actions → New repository secret** ile üç secret ekleyin:
+   - `CLOUDFLARE_API_TOKEN` = 1. adımdaki token
+   - `CLOUDFLARE_ACCOUNT_ID` = 2. adımdaki Account ID
+   - `NOTION_TOKEN` = Notion bağlantısının API token'ı
+4. Depo → **Actions → Form Worker (Notion) → Run workflow** (dal olarak PR dalını ya da main'i seçin). Yeşil tik = Worker yayında.
+   Bundan sonra `worker/` her değiştiğinde main'e birleştirince kendiliğinden yeniden yayınlanır.
 
-```bash
-cd worker
-npx wrangler login                    # tarayıcıda Cloudflare hesabınıza izin verin
-npx wrangler secret put NOTION_TOKEN  # sorunca 1. adımda kopyaladığınız token'ı yapıştırın
-npx wrangler deploy                   # Worker'ı ve form.erpasplastik.com adresini kurar
-```
-
-`deploy`, erpasplastik.com Cloudflare'de olduğu için `form.erpasplastik.com` DNS kaydını ve sertifikasını kendisi açar.
-(Cloudflare DNS'te `form` adında bir CNAME zaten varsa önce silin.)
+Terminalden yapmak isterseniz (Node.js 18+): `cd worker && npx wrangler login && npx wrangler secret put NOTION_TOKEN && npx wrangler deploy`.
+`form.erpasplastik.com` DNS kaydını ve sertifikasını Cloudflare kendisi açar (DNS'te `form` adında bir CNAME zaten varsa önce silin).
 
 ### 4. Deneyin
 ```bash
