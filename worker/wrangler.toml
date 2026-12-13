@@ -2,6 +2,8 @@
 # Kurulum adımları: worker/README.md
 name = "erpas-form"
 main = "index.js"
+# Cloudflare hesap kimliği (gizli değil; Cloudflare panelinde sağ alttaki API kutusu)
+account_id = "b2adaa197de97c3b9e260a7524247ae3"
 compatibility_date = "2026-12-01"
 
 # Notion "Teklif Talepleri" veri kaynağı kimliği (gizli değil). Anahtar ise secret: `npx wrangler secret put NOTION_TOKEN`
