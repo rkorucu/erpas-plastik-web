@@ -14,7 +14,7 @@ const U = (p) => KOKURL + BASE + p;
 const EKRAN = process.env.EKRAN_DIZIN || "";
 const firma = JSON.parse(fs.readFileSync(path.join(KOK, "data/firma.json"), "utf8"));
 const urunler = JSON.parse(fs.readFileSync(path.join(KOK, "data/urunler.json"), "utf8")).filter((u) => u.yayinda !== false);
-const KEY = firma.form.web3formsKey;
+const ENDPOINT = firma.form.endpoint;
 const WA = firma.whatsapp.numara;
 const CAPLAR = ["75", "90", "110", "125"];
 const urunCap = (c) => urunler.find((u) => u.aile === "mandalli" && String(u.cap) === c);
@@ -27,11 +27,11 @@ const VP = { mobil: { width: 390, height: 844 }, masaustu: { width: 1366, height
 
 async function baglam(b, ad, w3) {
   const ctx = await b.newContext({ viewport: VP[ad], isMobile: ad === "mobil", hasTouch: ad === "mobil", locale: "tr-TR" });
-  // Dış ağ kapalı: web3forms test işleyicisine, diğer her şey boş yanıta (konsolda sahte hata olmasın)
+  // Dış ağ kapalı: form uç noktası test işleyicisine, diğer her şey boş yanıta (konsolda sahte hata olmasın)
   await ctx.route((url) => !url.href.startsWith(KOKURL), async (route) => {
     const u = route.request().url();
-    if (u.startsWith("https://api.web3forms.com/") && w3) return w3(route);
-    if (u.startsWith("https://api.web3forms.com/")) return route.abort();
+    if (u.startsWith(ENDPOINT) && w3) return w3(route);
+    if (u.startsWith(ENDPOINT)) return route.abort();
     return route.fulfill({ status: 200, contentType: /\.js(\?|$)/.test(u) ? "text/javascript" : "text/html", body: "" });
   });
   return ctx;
@@ -208,7 +208,6 @@ const BEKLENEN = {
   bayilik: { "Firma / ticari unvan": "Test Zirai Ltd", "Yetkili Ad Soyad": "Test Yetkili", "Cep telefonu": "0532 765 43 21", "İl": "Kars", "İlçe": "Sarıkamış", "Faaliyet alanı": "Kooperatif", "Depo / mağaza var mı": "Evet", "Hizmet verdiği ilçeler": "Sarıkamış, Kağızman", "E-posta": "bayi@example.com", "Mesaj": "Bayilik istiyoruz", "KVKK onayı": "Evet" },
 };
 const SAYFA = { teklif: () => `/urunler/${urunCap("110").slug}/`, bayilik: () => "/bayilik/" };
-const KONU = { teklif: /^Teklif talebi/, bayilik: /^Bayilik başvurusu/ };
 const BASARI = "Talebiniz bize ulaştı. Sizi telefonla arayacağız.";
 const HATA_METNI = `Talebiniz iletilemedi. Lütfen WhatsApp'tan yazın veya ${firma.telefonlar[0].goster}'ü arayın.`;
 
@@ -217,10 +216,10 @@ async function formSenaryo(b, ad, tur, mod) {
   const w3 = async (route) => {
     const req = route.request();
     istekler.push({ method: req.method(), body: req.postData() });
-    if (mod === "basarili") { await new Promise((r) => setTimeout(r, 600)); return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ success: true, message: "Email sent successfully!" }) }); }
+    if (mod === "basarili") { await new Promise((r) => setTimeout(r, 600)); return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ success: true,  }) }); }
     if (mod === "500") return route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ success: false, message: "Server error" }) });
     if (mod === "500-yalan") return route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ success: true }) });
-    if (mod === "basarisiz") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ success: false, message: "Invalid access key" }) });
+    if (mod === "basarisiz") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ success: false, message: "Kayıt yapılamadı" }) });
     if (mod === "html") return route.fulfill({ status: 200, contentType: "text/html", body: "<html>bakım</html>" });
     return route.abort("failed"); // ağ hatası
   };
@@ -265,18 +264,17 @@ async function formSenaryo(b, ad, tur, mod) {
     ok(!durumMetni.includes("ulaştı"), `${etiket}: bal küpünde "ulaştı" yazmıyor`, durumMetni);
     await ctx.close(); return;
   }
-  ok(istekler.length === 1 && istekler[0].method === "POST", `${etiket} [${mod}]: tek POST https://api.web3forms.com/submit`, `${istekler.length} istek`);
+  ok(istekler.length === 1 && istekler[0].method === "POST", `${etiket} [${mod}]: tek POST ${ENDPOINT}`, `${istekler.length} istek`);
   if (istekler[0]) {
     let j = {};
     try { j = JSON.parse(istekler[0].body); } catch (e) { /* */ }
     if (mod === "basarili" || mod === "500") {
-      ok(j.access_key === KEY, `${etiket}: JSON access_key = ${KEY}`, String(j.access_key));
-      ok(KONU[tur].test(j.subject || ""), `${etiket}: konu "${tur === "teklif" ? "Teklif talebi…" : "Bayilik başvurusu…"}"`, j.subject);
-      if (tur === "teklif") ok(/110 mm/.test(j.subject) && /Erzurum/.test(j.subject), `${etiket}: konu çap ve ili içeriyor`, j.subject);
+      ok(j.tur === tur, `${etiket}: JSON tur = ${tur}`, String(j.tur));
+      ok(j["KVKK onayı"] === "Evet" && j.sayfa === new URL(U(SAYFA[tur]())).pathname, `${etiket}: KVKK onayı ve sayfa yolu gönderiliyor`, `${j["KVKK onayı"]} ${j.sayfa}`);
+      ok(!("access_key" in j) && !("subject" in j), `${etiket}: Web3Forms alanları (access_key, subject) yok`);
       const eksik = Object.entries(BEKLENEN[tur]).filter(([k, v]) => j[k] !== v).map(([k, v]) => `${k}=${JSON.stringify(j[k])} (beklenen ${v})`);
       ok(eksik.length === 0, `${etiket}: JSON'da tüm alanlar doğru (${Object.keys(BEKLENEN[tur]).length} alan)`, eksik.join("; "));
       ok(j.botcheck === false || j.botcheck === "" || j.botcheck === undefined, `${etiket}: botcheck boş/false`, JSON.stringify(j.botcheck));
-      ok(j.replyto === BEKLENEN[tur]["E-posta"], `${etiket}: replyto e-posta`, String(j.replyto));
     }
   }
   if (mod === "basarili") {
@@ -319,7 +317,7 @@ async function formlar(b) {
   await f.locator('button[type="submit"]').click();
   await p.waitForTimeout(800);
   const j = istek[0] ? JSON.parse(istek[0]) : {};
-  ok(j["Ürün"] === "Kangal boru" && j["Çap (mm)"] === "63" && j["Miktar"] === "600 metre" && /kangal/.test(j.subject || ""), "kangal teklifi: ürün, yazılan çap 63, birim metre JSON'da", JSON.stringify(j).slice(0, 200));
+  ok(j["Ürün"] === "Kangal boru" && j["Çap (mm)"] === "63" && j["Miktar"] === "600 metre" && j.tur === "teklif", "kangal teklifi: ürün, yazılan çap 63, birim metre JSON'da", JSON.stringify(j).slice(0, 200));
   await f.locator('input[data-cap="kangal"]').fill("20");
   await DOLDUR.teklif(f);
   await f.locator('button[type="submit"]').click();
@@ -465,7 +463,7 @@ async function inceleAkisi(b) {
   await f.locator('button[type="submit"]').tap();
   await q.waitForTimeout(900);
   const j = istekler[0] ? JSON.parse(istekler[0]) : {};
-  ok(istekler.length === 1 && j["Ürün"] === "Mandallı boru" && j["Çap (mm)"] === "90" && /90 mm/.test(j.subject || "") && j.access_key === KEY, "[mobil] 90 mm detaydan gönderilen talepte Çap (mm)=90 ve konu '90 mm' (Web3Forms'a giden JSON)", JSON.stringify(j).slice(0, 220));
+  ok(istekler.length === 1 && j["Ürün"] === "Mandallı boru" && j["Çap (mm)"] === "90" && j.tur === "teklif", "[mobil] 90 mm detaydan gönderilen talepte Çap (mm)=90 (form uç noktasına giden JSON)", JSON.stringify(j).slice(0, 220));
   ok((await f.locator(".durum").innerText()).includes(BASARI), "[mobil] 90 mm talebi: sunucu success:true -> 'Talebiniz bize ulaştı'");
   // Ağ hatasında WhatsApp yedeği de 90 mm içermeli
   await ctx2.unroute(() => true).catch(() => {});

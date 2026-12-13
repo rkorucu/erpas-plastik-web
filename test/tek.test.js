@@ -15,7 +15,7 @@ const DOSYA = "file://" + path.join(KOK, "dist-tek/index.html");
     const c = await b.newContext({ viewport: vp, isMobile: e === "mobil", hasTouch: e === "mobil" });
     const istek = [];
     await c.route(/^https?:/, (r) => {
-      if (r.request().url().startsWith("https://api.web3forms.com/")) { istek.push(r.request().postData()); return r.fulfill({ status: 200, contentType: "application/json", body: '{"success":true}' }); }
+      if (r.request().url().startsWith("https://form.erpasplastik.com")) { istek.push(r.request().postData()); return r.fulfill({ status: 200, contentType: "application/json", body: '{"success":true}' }); }
       return r.fulfill({ status: 200, body: "" });
     });
     const p = await c.newPage();

@@ -31,8 +31,8 @@ collections:
     label: Site içeriği
     description: >-
       Ürünler ve firma bilgileri. Kaydettikten yaklaşık 1–2 dakika sonra site güncellenir.
-      BAŞVURULAR (teklif ve bayilik formları) burada değil, firmanın e-postasında ve
-      Web3Forms panelinde (https://app.web3forms.com/) görünür.
+      BAŞVURULAR (teklif ve bayilik formları) burada değil, Notion'daki
+      "Teklif Talepleri" tablosunda görünür (https://www.notion.so/435740347b1a81458f1af951d4886946).
     editor: { preview: false }
     files:
       - name: urunler
@@ -148,8 +148,7 @@ collections:
             label: Formlar
             widget: object
             fields:
-              - { name: web3formsKey, label: "Web3Forms erişim anahtarı", widget: string, required: false, hint: "web3forms.com'dan alınan Access Key. Boşsa formlar e-posta göndermez, ziyaretçiyi WhatsApp'a yönlendirir." }
-              - { name: panelUrl, label: "Başvuru paneli bağlantısı", widget: string, required: false }
+              - { name: endpoint, label: "Form adresi", widget: string, required: false, hint: "Talepleri Notion'a yazan Cloudflare Worker adresi (https://form.erpasplastik.com). Boşsa formlar hiçbir yere gönderilmez, ziyaretçiyi WhatsApp'a yönlendirir." }
           - name: tema
             label: Tema
             widget: object
