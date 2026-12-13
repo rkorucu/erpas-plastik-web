@@ -37,12 +37,11 @@ Ya da Notion'da tabloyu açıp sağ üstte **•••** → **Connections** →
    - **Permissions** listesine **+ Add more** ile **Zone → DNS → Edit** ekleyin (form.erpasplastik.com kaydını açabilmesi için).
    - **Account Resources**: kendi hesabınız. **Zone Resources**: Specific zone → `erpasplastik.com`.
    - **Continue to summary → Create Token**, çıkan token'ı kopyalayın.
-2. **Account ID**: Cloudflare panelinde erpasplastik.com'a girin; sağ alttaki **API** kutusunda **Account ID**'yi kopyalayın.
-3. GitHub'da depo → **Settings → Secrets and variables → Actions → New repository secret** ile üç secret ekleyin:
+2. **Account ID** `worker/wrangler.toml` içinde (`account_id`); hesap değişirse orayı güncelleyin.
+3. GitHub'da depo → **Settings → Secrets and variables → Actions → New repository secret** ile iki secret ekleyin:
    - `CLOUDFLARE_API_TOKEN` = 1. adımdaki token
-   - `CLOUDFLARE_ACCOUNT_ID` = 2. adımdaki Account ID
    - `NOTION_TOKEN` = Notion bağlantısının API token'ı
-4. Üç secret eklendikten sonra PR'ı main'e birleştirin: Worker kendiliğinden yayınlanır (Actions → **Form Worker (Notion)**, yeşil tik).
+4. İki secret eklendikten sonra PR'ı main'e birleştirin: Worker kendiliğinden yayınlanır (Actions → **Form Worker (Notion)**, yeşil tik).
    Sonradan elle yeniden yayınlamak için aynı yerde **Run workflow**. `worker/` her değiştiğinde de kendiliğinden yayınlanır.
 
 Terminalden yapmak isterseniz (Node.js 18+): `cd worker && npx wrangler login && npx wrangler secret put NOTION_TOKEN && npx wrangler deploy`.
