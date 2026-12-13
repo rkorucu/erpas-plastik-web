@@ -11,7 +11,7 @@ Bağımlılıksız statik site. Node.js 18+ yeterli.
 
 ## İçerik nerede?
 - `data/urunler.json`: ürün kartları. **Her kart bir kayıttır**: 75, 90, 110, 125 mm mandallı boru (4 kayıt) + kangal boru. Her kayıt kendi sayfasını üretir: `/urunler/<slug>/`. `yayinda: false` olan kayıt sitede görünmez; `sira` küçük olan önce gelir. `gorsel` boşsa "Temsili çizim" gösterilir.
-- `data/firma.json`: telefonlar, WhatsApp, adres ve yol tarifi hedefi (`adres.hedef`), sosyal hesaplar, ana sayfa üst görseli, form anahtarı (`form.web3formsKey`), tarayıcı çubuğu rengi (`tema.renk`).
+- `data/firma.json`: telefonlar, WhatsApp, adres ve yol tarifi hedefi (`adres.hedef`), sosyal hesaplar, ana sayfa üst görseli, form adresi (`form.endpoint`), tarayıcı çubuğu rengi (`tema.renk`).
 - `assets/style.css`: tüm renkler dosyanın başındaki `:root` bloğundadır (pazarlama brifi paleti).
 - `admin/`: yönetim paneli (Sveltia CMS). Build sırasında `dist/admin/` içine olduğu gibi kopyalanır; robots.txt'de engellidir, sitemap'te yoktur.
 
@@ -19,9 +19,9 @@ Build, veri bozuksa (geçersiz slug, tekrar eden slug, çapı olmayan mandallı 
 
 ## Formlar (teklif ve bayilik)
 - Her ürün sayfasında teklif formu vardır (çap kartından gelince çap seçili açılır: `?urun=mandalli&cap=110`). Genel teklif formu `/iletisim/#teklif`, bayilik formu `/bayilik/`.
-- `form.web3formsKey` **doluysa** form, Web3Forms'a gönderilir ve firmanın e-postasına düşer. "Talebiniz bize ulaştı" mesajı yalnız sunucu `success: true` döndürürse gösterilir. Hata ya da zaman aşımında ziyaretçiye WhatsApp bağlantısı ve telefon gösterilir.
-- Anahtar **boşsa** form hiçbir yere gönderilmez; ziyaretçiye form içeriğiyle dolu bir WhatsApp bağlantısı (0531 827 77 53) gösterilir.
-- Anahtar almak için: https://web3forms.com adresinde firmanın e-postasını yazıp "Create Access Key" deyin, gelen anahtarı panelde **Firma bilgileri → Formlar → Web3Forms erişim anahtarı** alanına yapıştırıp kaydedin.
+- `form.endpoint` **doluysa** (`https://form.erpasplastik.com`) form oraya JSON olarak gönderilir. Bu adres `worker/` klasöründeki Cloudflare Worker'dır; talebi Notion'daki **Teklif Talepleri** tablosuna yeni satır olarak yazar (Durum: Yeni). Notion anahtarı yalnız Worker'da durur, sitede yoktur. Aylık sınır yok (Cloudflare ücretsiz planı günde 100.000 istek). Kurulum: `worker/README.md`.
+- "Talebiniz bize ulaştı" mesajı yalnız sunucu `success: true` döndürürse gösterilir. Hata ya da zaman aşımında ziyaretçiye WhatsApp bağlantısı ve telefon gösterilir.
+- Adres **boşsa** form hiçbir yere gönderilmez; ziyaretçiye form içeriğiyle dolu bir WhatsApp bağlantısı (0531 827 77 53) gösterilir.
 - Spam için gizli `botcheck` alanı vardır. KVKK onay kutusu zorunludur; `/kvkk/` sayfasındaki metin **taslaktır**, firmanın resmî metniyle değiştirilmelidir (`build.js` içinde `/kvkk/` bölümü).
 
 ## Yönetim paneli (admin) kullanım kılavuzu
@@ -48,7 +48,7 @@ Fotoğrafı kaldırırsanız sayfada yeniden "Temsili çizim" görünür.
 Her kayıt GitHub'a bir commit olarak gider ve yayın otomatik başlar; site **yaklaşık 1–2 dakika** içinde güncellenir. Göremezseniz sayfayı yenileyin (mobilde önbellek için birkaç dakika bekleyin). Yayın durumu: GitHub'da repo → **Actions** sekmesi.
 
 ### 5. Başvurular nerede?
-Teklif ve bayilik başvuruları panelde **tutulmaz**. Firmanın e-posta kutusuna gelir; son 30 günün listesi Web3Forms panelindedir: https://app.web3forms.com/
+Teklif ve bayilik başvuruları panelde **tutulmaz**. Notion'daki **Teklif Talepleri** tablosuna düşer: https://www.notion.so/435740347b1a81458f1af951d4886946
 
 ## Tek dosyalık sürüm
     node build.js && node tek-sayfa.js   # -> dist-tek/index.html

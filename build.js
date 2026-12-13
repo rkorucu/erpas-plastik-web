@@ -19,7 +19,7 @@ const waEtkin = firma.whatsapp?.etkin !== false && /^\d{10,15}$/.test(waNumara);
 const waLink = (metin) => `https://wa.me/${waNumara}?text=${encodeURIComponent(metin)}`;
 const telefonlar = (firma.telefonlar || []).filter((t) => s(t.tel));
 const anaTel = telefonlar[0];
-const formKey = s(firma.form?.web3formsKey) || null; // boşsa null: formlar WhatsApp moduna düşer
+const formAdres = s(firma.form?.endpoint) || null; // Notion'a yazan form uç noktası; boşsa null: formlar WhatsApp moduna düşer
 const yolTarifi = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(s(firma.adres?.hedef) || `${firma.adBuyuk}, ${firma.adres?.satir}, ${firma.adres?.ilce}/${firma.adres?.il}`)}`;
 const haritaGomme = `https://maps.google.com/maps?q=${encodeURIComponent(s(firma.adres?.hedef))}&z=14&output=embed`;
 const temaRenk = /^#[0-9a-fA-F]{3,8}$/.test(s(firma.tema?.renk)) ? s(firma.tema.renk) : "#3263A5";
@@ -274,11 +274,10 @@ function secimler(ad, id, liste, etiket) {
 }
 function formKabuk({ tur, konu, icerik, dugme, waMetin }) {
   const n = ++formSayac;
-  const anahtar = formKey
-    ? ` action="https://api.web3forms.com/submit" method="POST" data-key="${k(formKey)}"`
+  const anahtar = formAdres
+    ? ` action="${k(formAdres)}" method="POST" data-endpoint="${k(formAdres)}"`
     : "";
   return `<form class="form" novalidate data-form="${tur}" data-wa="${waEtkin ? waNumara : ""}" data-tel="${k(anaTel.tel)}" data-tel-goster="${k(anaTel.goster)}" data-konu="${k(konu)}"${anahtar} id="form-${n}">
-  ${formKey ? `<input type="hidden" name="access_key" value="${k(formKey)}"><input type="hidden" name="subject" value="${k(konu)} (web sitesi)"><input type="hidden" name="from_name" value="${k(firma.adBuyuk)} web sitesi">` : ""}
   <input type="checkbox" name="botcheck" class="bal-kupu" tabindex="-1" autocomplete="off" aria-hidden="true">
   <p class="yardim"><span aria-hidden="true">*</span> işaretli alanlar zorunludur.</p>
   ${icerik}
@@ -742,7 +741,7 @@ ${yol(["KVKK aydınlatma metni", "/kvkk/"])}
     <h2>Ne amaçla kullanılır?</h2>
     <p>Bu bilgiler yalnızca teklif ya da bayilik talebinize dönüş yapmak, sizinle iletişime geçmek ve siparişinizi hazırlamak için kullanılır.</p>
     <h2>Nasıl iletilir?</h2>
-    <p>Form bilgileri bir form iletim hizmeti aracılığıyla firmamızın e-posta adresine iletilir. WhatsApp ile yazmayı seçerseniz mesajınız WhatsApp üzerinden gönderilir.</p>
+    <p>Form bilgileri firmamızın talep takip sistemine (Notion) kaydedilir. WhatsApp ile yazmayı seçerseniz mesajınız WhatsApp üzerinden gönderilir.</p>
     <h2>Haklarınız</h2>
     <p>6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamındaki haklarınızla ilgili sorularınız için <a href="tel:${k(anaTel.tel)}">${k(anaTel.goster)}</a> numarasından bize ulaşabilirsiniz.</p>
   </div>
@@ -784,4 +783,4 @@ if (siteUrl) {
   const urls = sayfalar.filter((x) => !x.dosya).map((x) => `<url><loc>${k(siteUrl + x.yol)}</loc></url>`).join("");
   fs.writeFileSync(path.join(CIKTI, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`);
 }
-console.log(`${sayfalar.length} sayfa${YONLENDIRMELER.length ? ` + ${YONLENDIRMELER.length} yönlendirme` : ""} üretildi -> dist/${formKey ? "" : " (form anahtarı yok: formlar WhatsApp modunda)"}`);
+console.log(`${sayfalar.length} sayfa${YONLENDIRMELER.length ? ` + ${YONLENDIRMELER.length} yönlendirme` : ""} üretildi -> dist/${formAdres ? "" : " (form adresi yok: formlar WhatsApp modunda)"}`);

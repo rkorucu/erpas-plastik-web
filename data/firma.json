@@ -52,8 +52,7 @@
     "heroGorselAlt": "ERPAS'ın Pasinler'deki deposunda turuncu mandallı yağmurlama boruları"
   },
   "form": {
-    "web3formsKey": "7bf2aa92-9549-4289-9ee7-0663b5a50acc",
-    "panelUrl": "https://app.web3forms.com/"
+    "endpoint": "https://form.erpasplastik.com"
   },
   "tema": {
     "renk": "#3263A5"

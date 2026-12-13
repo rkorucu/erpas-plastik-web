@@ -165,7 +165,7 @@
   });
 
   // --- Formlar ---
-  var GIZLI_ALANLAR = { access_key: 1, subject: 1, from_name: 1, botcheck: 1, "KVKK onayı": 1, Birim: 1 };
+  var GIZLI_ALANLAR = { botcheck: 1, "KVKK onayı": 1, Birim: 1 };
   var params = new URLSearchParams(window.location.search);
 
   function el(etiket, ozellik, metin) {
@@ -269,14 +269,6 @@
     return liste;
   }
 
-  function konuYap(form, liste) {
-    var bul = function (ad) { for (var i = 0; i < liste.length; i++) if (liste[i][0] === ad) return liste[i][1]; return ""; };
-    var tur = form.getAttribute("data-form");
-    if (tur === "bayilik") return "Bayilik başvurusu: " + bul("Firma / ticari unvan") + " (" + bul("İl") + ")";
-    var cap = bul("Çap (mm)");
-    return "Teklif talebi: " + (cap ? cap + " mm " : "") + bul("Ürün").toLowerCase() + ", " + bul("Miktar") + " - " + bul("Ad Soyad") + " (" + bul("İl") + ")";
-  }
-
   function waMetni(form, liste) {
     var bas = form.getAttribute("data-form") === "bayilik"
       ? "Merhaba Erpas Plastik, bayilik başvurusu yapmak istiyorum."
@@ -323,26 +315,23 @@
     var liste = ciftler(form);
     var waNo = form.getAttribute("data-wa");
     var wa = waNo ? "https://wa.me/" + waNo + "?text=" + encodeURIComponent(waMetni(form, liste)) : "";
-    var key = form.getAttribute("data-key");
+    var adres = form.getAttribute("data-endpoint");
     var bot = form.querySelector('[name="botcheck"]');
     if (bot && bot.checked) return; // bot: sessizce bırak, hiçbir yere gönderme
-    if (!key) {
+    if (!adres) {
       return durum(form, "wa", wa); // yalnız WhatsApp modu: "ulaştı" denmez
     }
-    var veri = {};
+    // Form uç noktası (Cloudflare Worker) talebi Notion'daki "Teklif Talepleri" tablosuna yazar
+    var veri = { tur: form.getAttribute("data-form") };
     liste.forEach(function (c) { veri[c[0]] = c[1]; });
-    veri.access_key = key;
-    veri.subject = konuYap(form, liste);
-    veri.from_name = "Erpas Plastik web sitesi";
-    veri.botcheck = !!(bot && bot.checked);
     var kvkk = form.querySelector('[name="KVKK onayı"]');
     if (kvkk && kvkk.checked) veri["KVKK onayı"] = "Evet";
-    if (veri["E-posta"]) veri.replyto = veri["E-posta"];
+    veri.sayfa = window.location.pathname;
     kilitle(form, true);
     var ac = new AbortController();
     var zaman = setTimeout(function () { ac.abort(); }, 15000);
     try {
-      var r = await fetch("https://api.web3forms.com/submit", {
+      var r = await fetch(adres, {
         method: "POST",
         signal: ac.signal,
         headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -383,5 +372,5 @@
   });
 
   // Test kancası
-  window.__erpasForm = { gonder: gonder, ciftler: ciftler, konuYap: konuYap };
+  window.__erpasForm = { gonder: gonder, ciftler: ciftler };
 })();

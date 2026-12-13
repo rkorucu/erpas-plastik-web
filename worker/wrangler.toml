@@ -1,0 +1,14 @@
+# Cloudflare Worker: site formlarını Notion "Teklif Talepleri" veritabanına yazar.
+# Kurulum adımları: worker/README.md
+name = "erpas-form"
+main = "index.js"
+compatibility_date = "2026-12-01"
+
+# Notion "Teklif Talepleri" veri kaynağı kimliği (gizli değil). Anahtar ise secret: `npx wrangler secret put NOTION_TOKEN`
+# Tablo: https://www.notion.so/435740347b1a81458f1af951d4886946
+[vars]
+NOTION_DATA_SOURCE_ID = "43574034-7b1a-811f-a9c2-000b6d293732"
+
+[[routes]]
+pattern = "form.erpasplastik.com"
+custom_domain = true  # DNS kaydını ve sertifikayı Cloudflare kendisi açar

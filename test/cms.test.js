@@ -54,7 +54,7 @@ function kapsam(veri, alanlar, yol, eksik, tip) {
     const adminHtml = await (await fetch(U("/admin/index.html"))).text();
     ok(/@sveltia\/cms|decap-cms|netlify-cms/.test(adminHtml), "admin/index.html CMS betiğini yüklüyor");
     ok(/noindex/.test(adminHtml), "admin noindex");
-    ok(/app\.web3forms\.com/.test(adminHtml), "admin: başvuruların Web3Forms panelinde olduğu notu");
+    ok(/notion\.so\//.test(adminHtml) && !/web3forms/i.test(adminHtml), "admin: başvuruların Notion'daki tabloda olduğu notu");
     const robots = fs.readFileSync(path.join(DIST, "robots.txt"), "utf8");
     ok(robots.includes(`Disallow: ${BASE}/admin/`), "robots.txt admin'i engelliyor");
 
@@ -148,9 +148,9 @@ function kapsam(veri, alanlar, yol, eksik, tip) {
     const sm = fs.readFileSync(path.join(DIST, "sitemap.xml"), "utf8");
     ok(!sm.includes(sira125.slug) && !fs.existsSync(path.join(DIST, "urunler", sira125.slug)), "Benzetim: yayından kalkan ürün sitemap'te ve dist'te yok");
     await ctx.close();
-    // Panelde Web3Forms anahtarı silinirse: formlar yalnız WhatsApp moduna düşmeli, "ulaştı" denmemeli
+    // Panelde form adresi silinirse: formlar yalnız WhatsApp moduna düşmeli, "ulaştı" denmemeli
     fs.writeFileSync(urunYol, orijinal);
-    const fm = JSON.parse(firmaOrijinal); fm.form.web3formsKey = "";
+    const fm = JSON.parse(firmaOrijinal); fm.form.endpoint = "";
     fs.writeFileSync(firmaYol, JSON.stringify(fm, null, 2) + "\n");
     build();
     const ctx2 = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true });
@@ -159,7 +159,7 @@ function kapsam(veri, alanlar, yol, eksik, tip) {
     const q = await ctx2.newPage();
     await q.goto(U("/bayilik/"));
     const f = q.locator("form[data-form=bayilik]");
-    ok((await f.getAttribute("data-key")) === null && (await f.locator('[name="access_key"]').count()) === 0, "Anahtar boşken formda access_key yok");
+    ok((await f.getAttribute("data-endpoint")) === null && (await f.getAttribute("action")) === null, "Adres boşken formda data-endpoint/action yok");
     await f.locator('[name="Firma / ticari unvan"]').fill("Test Ltd");
     await f.locator('[name="Yetkili Ad Soyad"]').fill("Test");
     await f.locator('[name="Cep telefonu"]').fill("0532 765 43 21");
@@ -171,7 +171,7 @@ function kapsam(veri, alanlar, yol, eksik, tip) {
     await q.waitForTimeout(500);
     const dm = await f.locator(".durum").innerText();
     const wa = await f.locator('.durum a[href^="https://wa.me/905318277753?text="]').count();
-    ok(!giden.some((x) => x.includes("web3forms")) && dm.includes("Mesajınız WhatsApp'ta hazır. Göndermek için WhatsApp'ta Gönder'e basın.") && !/ulaştı/.test(dm) && wa === 1, "Anahtar boşken: istek yok, 'Mesajınız WhatsApp'ta hazır…' + wa.me bağlantısı, 'ulaştı' yok", dm);
+    ok(giden.every((x) => !/form\.erpasplastik\.com|notion/.test(x)) && dm.includes("Mesajınız WhatsApp'ta hazır. Göndermek için WhatsApp'ta Gönder'e basın.") && !/ulaştı/.test(dm) && wa === 1, "Adres boşken: form isteği yok, 'Mesajınız WhatsApp'ta hazır…' + wa.me bağlantısı, 'ulaştı' yok", dm);
     await ctx2.close();
     fs.writeFileSync(firmaYol, firmaOrijinal);
     // Bozuk kayıt: build hata vermeli, yayını düşürmemeli

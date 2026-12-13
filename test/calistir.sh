@@ -20,5 +20,8 @@ tail -1 "$SONUC/tek.log"
 echo "=== 4) Yönetim paneli ==="
 SONUC_JSON="$SONUC/cms.json" node test/cms.test.js > "$SONUC/cms.log" 2>&1 || kod=1
 tail -1 "$SONUC/cms.log"
+echo "=== 5) Form uç noktası (Cloudflare Worker -> Notion) ==="
+node test/worker.test.mjs > "$SONUC/worker.log" 2>&1 || kod=1
+tail -1 "$SONUC/worker.log"
 echo; grep -h "^KALDI" "$SONUC"/*.log || echo "Tüm kontroller geçti."
 exit $kod
