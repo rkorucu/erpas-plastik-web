@@ -42,8 +42,8 @@ Ya da Notion'da tabloyu açıp sağ üstte **•••** → **Connections** →
    - `CLOUDFLARE_API_TOKEN` = 1. adımdaki token
    - `CLOUDFLARE_ACCOUNT_ID` = 2. adımdaki Account ID
    - `NOTION_TOKEN` = Notion bağlantısının API token'ı
-4. Depo → **Actions → Form Worker (Notion) → Run workflow** (dal olarak PR dalını ya da main'i seçin). Yeşil tik = Worker yayında.
-   Bundan sonra `worker/` her değiştiğinde main'e birleştirince kendiliğinden yeniden yayınlanır.
+4. Üç secret eklendikten sonra PR'ı main'e birleştirin: Worker kendiliğinden yayınlanır (Actions → **Form Worker (Notion)**, yeşil tik).
+   Sonradan elle yeniden yayınlamak için aynı yerde **Run workflow**. `worker/` her değiştiğinde de kendiliğinden yayınlanır.
 
 Terminalden yapmak isterseniz (Node.js 18+): `cd worker && npx wrangler login && npx wrangler secret put NOTION_TOKEN && npx wrangler deploy`.
 `form.erpasplastik.com` DNS kaydını ve sertifikasını Cloudflare kendisi açar (DNS'te `form` adında bir CNAME zaten varsa önce silin).
