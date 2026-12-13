@@ -62,7 +62,7 @@ function kapsam(veri, alanlar, yol, eksik, tip) {
     try { cfg = yaml.load(cfgMetin); ok(true, "config.yml geçerli YAML"); } catch (e) { ok(false, "config.yml geçerli YAML", e.message); return; }
     ok(cfg.backend && cfg.backend.name === "github" && cfg.backend.repo === "rkorucu/erpas-plastik-web" && cfg.backend.branch === "main", "backend github rkorucu/erpas-plastik-web, branch main", JSON.stringify(cfg.backend));
     const wf = fs.readFileSync(path.join(KOK, ".github/workflows/pages.yml"), "utf8");
-    ok(/branches:\s*\[main\]/.test(wf) && /BASE_PATH:\s*\/erpas-plastik-web/.test(wf), "Pages iş akışı main'den BASE_PATH=/erpas-plastik-web ile yayınlıyor (panel kaydı yayını tetikler)");
+    ok(/branches:\s*\[main\]/.test(wf) && /BASE_PATH:\s*""/.test(wf), "Pages iş akışı main'den kök yolla (erpasplastik.com) yayınlıyor (panel kaydı yayını tetikler)");
     ok(fs.existsSync(path.join(KOK, cfg.media_folder)) && execFileSync("git", ["ls-files", cfg.media_folder], { cwd: KOK, encoding: "utf8" }).trim() !== "", `media_folder ${cfg.media_folder} var ve repoda izleniyor`);
     ok(cfg.public_folder === "/" + cfg.media_folder, `public_folder (${cfg.public_folder}) media_folder ile eşleşiyor`);
 
@@ -122,7 +122,7 @@ function kapsam(veri, alanlar, yol, eksik, tip) {
     const ug = await p.locator(".urun-ust img").evaluate((i) => ({ src: i.getAttribute("src"), w: i.naturalWidth }));
     ok(ug.src === `${BASE}/assets/img/uploads/test-75mm.jpg` && ug.w > 0, "Benzetim: 75 mm ürün sayfasında fotoğraf görünüyor", JSON.stringify(ug));
     const og = await p.getAttribute('meta[property="og:image"]', "content");
-    ok(/\/assets\/img\/uploads\/test-75mm\.jpg$/.test(og || "") && og.startsWith("https://rkorucu.github.io/erpas-plastik-web/"), "Benzetim: og:image yüklenen fotoğraf (tam adres)", og);
+    ok(/\/assets\/img\/uploads\/test-75mm\.jpg$/.test(og || "") && og.startsWith("https://erpasplastik.com/"), "Benzetim: og:image yüklenen fotoğraf (tam adres)", og);
     const sm = fs.readFileSync(path.join(DIST, "sitemap.xml"), "utf8");
     ok(!sm.includes(sira125.slug) && !fs.existsSync(path.join(DIST, "urunler", sira125.slug)), "Benzetim: yayından kalkan ürün sitemap'te ve dist'te yok");
     await ctx.close();

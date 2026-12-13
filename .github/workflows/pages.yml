@@ -20,7 +20,7 @@ jobs:
           node-version: 20
       - run: node build.js
         env:
-          BASE_PATH: /erpas-plastik-web
+          BASE_PATH: ""
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

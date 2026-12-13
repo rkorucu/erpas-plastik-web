@@ -1,4 +1,4 @@
-# Erpas Plastik yönetim paneli (Sveltia CMS) - https://rkorucu.github.io/erpas-plastik-web/admin/
+# Erpas Plastik yönetim paneli (Sveltia CMS) - https://erpasplastik.com/admin/
 # Giriş: "Sign In with Token" + GitHub ince ayarlı token (yalnız bu repo, Contents: Read and write). Ayrıntı: README.md
 backend:
   name: github
@@ -9,12 +9,12 @@ backend:
     uploadMedia: "Panel: {{path}} yüklendi"
     deleteMedia: "Panel: {{path}} silindi"
 
-site_url: https://rkorucu.github.io/erpas-plastik-web
-display_url: https://rkorucu.github.io/erpas-plastik-web
-logo_url: https://rkorucu.github.io/erpas-plastik-web/assets/img/logo-96.jpg
+site_url: https://erpasplastik.com
+display_url: https://erpasplastik.com
+logo_url: https://erpasplastik.com/assets/img/logo-96.jpg
 
 # Yüklenen fotoğraflar repoda assets/img/uploads/ içine kaydedilir.
-# Veride "/assets/img/uploads/dosya.webp" olarak tutulur; build.js yayında başına /erpas-plastik-web ekler.
+# Veride "/assets/img/uploads/dosya.webp" olarak tutulur; build.js BASE_PATH verilirse başına ekler (erpasplastik.com kökte yayınlandığı için şu an boş).
 media_folder: assets/img/uploads
 public_folder: /assets/img/uploads
 

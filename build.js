@@ -613,6 +613,8 @@ for (const y of YONLENDIRMELER) {
 }
 fs.cpSync(path.join(KOK, "assets"), path.join(CIKTI, "assets"), { recursive: true });
 fs.cpSync(path.join(KOK, "admin"), path.join(CIKTI, "admin"), { recursive: true }); // tabanla() uygulanmaz
+// Özel alan adı: siteUrl github.io değilse CNAME dosyası yaz
+if (siteUrl && !/\.github\.io$/.test(new URL(siteUrl).hostname)) fs.writeFileSync(path.join(CIKTI, "CNAME"), new URL(siteUrl).hostname + "\n");
 fs.writeFileSync(path.join(CIKTI, "robots.txt"), `User-agent: *\nAllow: /\nDisallow: ${BASE}/admin/\n${siteUrl ? `Sitemap: ${siteUrl}/sitemap.xml\n` : ""}`);
 if (siteUrl) {
   const urls = sayfalar.filter((x) => !x.dosya).map((x) => `<url><loc>${k(siteUrl + x.yol)}</loc></url>`).join("");

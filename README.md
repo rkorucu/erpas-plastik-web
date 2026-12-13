@@ -25,7 +25,7 @@ Build, veri bozuksa (geçersiz slug, tekrar eden slug, çapı olmayan mandallı 
 - Spam için gizli `botcheck` alanı vardır. KVKK onay kutusu zorunludur; `/kvkk/` sayfasındaki metin **taslaktır**, firmanın resmî metniyle değiştirilmelidir (`build.js` içinde `/kvkk/` bölümü).
 
 ## Yönetim paneli (admin) kullanım kılavuzu
-Panel adresi: https://rkorucu.github.io/erpas-plastik-web/admin/
+Panel adresi: https://erpasplastik.com/admin/
 
 ### 1. GitHub token oluşturma (bir kez)
 1. GitHub'a `rkorucu` hesabıyla girin. Sağ üstte profil resmi → **Settings** → en altta **Developer settings** → **Personal access tokens** → **Fine-grained tokens** → **Generate new token**.
